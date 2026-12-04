@@ -13,6 +13,9 @@
  * Messages:
  *   { kind: 'open', runId, sessionId, parentRunId, title, createdAt }
  *   { kind: 'event', runId, event }   event = one of the six AgentEvent types
+ *
+ * Hook inputs carry wall-clock milliseconds (`ts`), and `createdAt` stays in
+ * them. Event `ts` is what the viewer expects: seconds since the turn opened.
  *   { kind: 'done', runId }
  */
 
@@ -70,6 +73,9 @@ export function createTranslator() {
    */
   /** @type {Map<string, Session>} */
   const sessions = new Map()
+  /** runId -> the wall-clock ms its turn opened at, the origin of its event times */
+  /** @type {Map<string, number>} */
+  const turnStart = new Map()
 
   /** @param {string} id */
   function sessionOf(id) {
@@ -100,6 +106,7 @@ export function createTranslator() {
       title: clip(title, 200),
       createdAt: ts,
     })
+    turnStart.set(runId, ts)
     s.runId = runId
     s.open = true
     s.lastRunId = runId
@@ -141,6 +148,22 @@ export function createTranslator() {
    * @returns {any[]}    stream messages, in order
    */
   function translate(input) {
+    const out = translateRaw(input)
+    for (const msg of out) {
+      if (msg.kind !== 'event') continue
+      const start = turnStart.get(msg.runId) ?? msg.event.ts
+      // Async hooks can land a little out of order: never before the turn opened
+      msg.event = { ...msg.event, ts: Math.max(0, Math.round(msg.event.ts - start)) / 1000 }
+    }
+    return out
+  }
+
+  /**
+   * Same as translate, with event times still in wall-clock ms.
+   * @param {any} input
+   * @returns {any[]}
+   */
+  function translateRaw(input) {
     /** @type {any[]} */
     const out = []
     if (!input || typeof input !== 'object' || typeof input.session_id !== 'string') return out

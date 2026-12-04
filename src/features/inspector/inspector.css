@@ -139,7 +139,9 @@
 
 .log__ts {
   flex: none;
-  width: 42px;
+  /* grows for long turns (1234.5s) instead of running under the text */
+  min-width: 42px;
+  white-space: nowrap;
   font-family: var(--mono);
   color: var(--muted);
 }
