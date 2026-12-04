@@ -35,7 +35,7 @@ export function Landing() {
       </div>
 
       <div className="landing__center">
-        <h1>Tikitaka</h1>
+        <h1>agentom</h1>
         <p>
           에이전트 팀이 하나의 질문을 두고 토론합니다.
           <br />그 과정을 원자 구조로 봅니다.

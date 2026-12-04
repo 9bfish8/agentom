@@ -11,6 +11,7 @@ import { activeTurn, useRunStore } from '../../stores/runStore'
 export function Toolbar() {
   const turn = useRunStore(activeTurn)
   const turnCount = useRunStore((s) => s.turns.length)
+  const live = useRunStore((s) => s.live)
   const [open, setOpen] = useState(true)
 
   return (
@@ -27,7 +28,7 @@ export function Toolbar() {
       <div className="toolbar__brand">
         <span className="toolbar__logo">◇</span>
         <div>
-          <h1>Agent Flow</h1>
+          <h1>agentom</h1>
           {open && (
             <p>
               {turn ? (
@@ -38,7 +39,7 @@ export function Toolbar() {
                   </code>
                 </>
               ) : (
-                '요청을 입력하면 실행이 시작됩니다'
+                live ? 'Claude Code를 기다리는 중' : '요청을 입력하면 실행이 시작됩니다'
               )}
             </p>
           )}

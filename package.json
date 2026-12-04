@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test cli/*.test.mjs",
+    "start": "node cli/bin.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
@@ -29,5 +31,17 @@
     "oxlint": "^1.75.0",
     "typescript": "~5.9.3",
     "vite": "^6.3.6"
+  },
+  "description": "Watch your AI agents as a live 3D atom.",
+  "license": "MIT",
+  "bin": {
+    "agentom": "cli/bin.mjs"
+  },
+  "files": [
+    "cli",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18.17"
   }
 }

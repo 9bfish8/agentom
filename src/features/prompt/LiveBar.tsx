@@ -1,0 +1,28 @@
+import { activeTurn, useRunStore } from '../../stores/runStore'
+
+/**
+ * 라이브 모드의 아래 띠. 입력창 대신 들어간다 — 질문은 Claude Code에서 온다.
+ */
+export function LiveBar() {
+  const connected = useRunStore((s) => s.liveConnected)
+  const conn = useRunStore((s) => activeTurn(s)?.conn ?? 'idle')
+  const turnCount = useRunStore((s) => s.turns.length)
+
+  const status = !connected
+    ? 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom이 켜져 있는지 확인해 주세요.'
+    : turnCount === 0
+      ? 'Claude Code에서 질문을 보내면 여기에 원자가 생깁니다.'
+      : conn === 'streaming'
+        ? 'Claude가 작업 중입니다.'
+        : '다음 질문을 기다리는 중입니다.'
+
+  return (
+    <div className="prompt">
+      <div className="prompt__inner">
+        <p className="prompt__mock">
+          <strong>{connected ? '● LIVE' : '○ OFFLINE'}</strong> · {status}
+        </p>
+      </div>
+    </div>
+  )
+}

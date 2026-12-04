@@ -5,10 +5,29 @@ export function CanvasEmpty() {
   const run = useRunState()
   const conn = useRunStore((s) => activeTurn(s)?.conn ?? 'idle')
   const submitting = useRunStore((s) => s.submitting)
+  const live = useRunStore((s) => s.live)
 
   if (run.agentOrder.length > 0) return null
 
   const starting = submitting || conn === 'connecting'
+
+  if (live) {
+    return (
+      <div className="canvas-empty">
+        <div className="canvas-empty__mark" aria-hidden>
+          ◇
+        </div>
+        <h2>Claude Code를 기다리는 중</h2>
+        <p>
+          Claude Code에서 질문을 보내면 질문이 원자핵이 되고,
+          <br />
+          서브에이전트와 도구 호출이 그 주위에 실시간으로 그려집니다.
+          <br />
+          아무것도 안 나타나면 <code>npx agentom init</code> 후 Claude Code를 다시 시작해 주세요.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="canvas-empty">
