@@ -150,3 +150,188 @@
   border-color: color-mix(in srgb, #ffb347 75%, transparent);
   box-shadow: 0 0 30px color-mix(in srgb, #ffb347 40%, transparent);
 }
+
+/* ---------- 도구 색 범례 ---------- */
+
+.atom3d__legend {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  font-size: 10px;
+}
+
+.atom3d__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(90, 140, 220, 0.22);
+  background: rgba(6, 12, 26, 0.72);
+  color: #9bb2d8;
+}
+
+.atom3d__legend span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* ---------- 녹화 ---------- */
+
+.atom3d__hud button.recorder {
+  color: #ff8fa6;
+  border-color: rgba(255, 95, 128, 0.4);
+}
+
+.atom3d__hud button.recorder.is-recording {
+  color: #fff;
+  background: rgba(200, 30, 60, 0.75);
+  border-color: #ff5f80;
+  animation: rec-blink 1.2s ease-in-out infinite;
+}
+
+/* 녹화 중엔 조작 안내를 숨겨 영상이 깔끔하게 나오게 한다 */
+.atom3d:has(.recorder.is-recording) .atom3d__hint {
+  display: none;
+}
+
+@keyframes rec-blink {
+  50% {
+    box-shadow: 0 0 14px rgba(255, 95, 128, 0.7);
+  }
+}
+
+/* ---------- 턴 결과 카드 ---------- */
+
+.turnhud {
+  --accent: #3f9dff;
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 4;
+  width: 232px;
+  padding: 11px 13px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(160deg, rgba(8, 18, 40, 0.88), rgba(4, 9, 20, 0.82));
+  box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 18%, transparent);
+  color: #bcd0f0;
+  font-size: 11px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+.turnhud--done {
+  --accent: #45dcff;
+  animation: hud-flash 1.1s ease-out;
+}
+
+.turnhud--error {
+  --accent: #ff5f80;
+}
+
+.turnhud header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 9px;
+  letter-spacing: 0.04em;
+}
+
+.turnhud header b {
+  color: var(--accent);
+  font-size: 12px;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.turnhud--running header b {
+  animation: hud-pulse 1.6s ease-in-out infinite;
+}
+
+.turnhud header span {
+  font-variant-numeric: tabular-nums;
+  color: #8fa6cc;
+}
+
+.turnhud__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.turnhud__stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 0 4px;
+  border-radius: 6px;
+  background: rgba(63, 157, 255, 0.08);
+}
+
+.turnhud__stats strong {
+  font-size: 17px;
+  line-height: 1.1;
+  color: #e8f2ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.turnhud__stats span {
+  font-size: 9.5px;
+  color: #7f9ac4;
+}
+
+.turnhud__stats .is-zero strong {
+  color: #4b5f80;
+}
+
+.turnhud__meta {
+  margin: 0;
+  color: #8fa6cc;
+}
+
+.turnhud__meta em {
+  font-style: normal;
+  color: #ff7d96;
+}
+
+.turnhud__files {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(90, 140, 220, 0.25);
+  color: #5dffa8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes hud-flash {
+  0% {
+    box-shadow: 0 0 0 rgba(69, 220, 255, 0);
+    transform: scale(0.97);
+  }
+  25% {
+    box-shadow: 0 0 46px rgba(69, 220, 255, 0.65);
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hud-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

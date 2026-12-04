@@ -7,20 +7,25 @@ export function LiveBar() {
   const connected = useRunStore((s) => s.liveConnected)
   const conn = useRunStore((s) => activeTurn(s)?.conn ?? 'idle')
   const turnCount = useRunStore((s) => s.turns.length)
+  const replay = useRunStore((s) => s.liveMode === 'replay')
 
   const status = !connected
     ? 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom이 켜져 있는지 확인해 주세요.'
     : turnCount === 0
-      ? 'Claude Code에서 질문을 보내면 여기에 원자가 생깁니다.'
-      : conn === 'streaming'
-        ? 'Claude가 작업 중입니다.'
-        : '다음 질문을 기다리는 중입니다.'
+      ? replay
+        ? '지난 세션 재생을 준비하는 중입니다.'
+        : 'Claude Code에서 질문을 보내면 여기에 원자가 생깁니다.'
+      : replay
+        ? `지난 세션을 다시 재생하는 중입니다 (${turnCount}번째 턴).`
+        : conn === 'streaming'
+          ? 'Claude가 작업 중입니다.'
+          : '다음 질문을 기다리는 중입니다.'
 
   return (
     <div className="prompt">
       <div className="prompt__inner">
         <p className="prompt__mock">
-          <strong>{connected ? '● LIVE' : '○ OFFLINE'}</strong> · {status}
+          <strong>{!connected ? '○ OFFLINE' : replay ? '▶ REPLAY' : '● LIVE'}</strong> · {status}
         </p>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import type { AgentRole } from '../../entities/event'
 import type { AgentStatus, RunState } from '../../entities/run'
+import { describeCall, type ToolKind } from '../../entities/toolLabel'
 
 /**
  * 실행 하나 = 원자 하나.
@@ -34,6 +35,8 @@ export interface AtomNode {
   statusClass: string
   status: AgentStatus | 'running' | 'ok' | 'error'
   role?: AgentRole
+  /** Tools only: what kind of work the call does (read, edit, run...) */
+  toolKind?: ToolKind
   position: Vec3
   /** 0 = 안쪽 오비탈, 1 = 바깥 오비탈 */
   shell: 0 | 1
@@ -45,6 +48,7 @@ export interface Link {
   to: Vec3
   kind: 'agent' | 'tool'
   status: string
+  toolKind?: ToolKind
 }
 
 export interface Pulse {
@@ -137,24 +141,29 @@ export function buildAtom(run: RunState, question = ''): AtomModel {
 
   for (const agent of agents) {
     const anchor = position.get(agent.id) ?? ORIGIN
-    const outward = length(anchor) < 1 ? { x: 0, y: 1, z: 0 } : normalize(anchor)
+    const atCenter = length(anchor) < 1
+    const outward = atCenter ? { x: 0, y: 1, z: 0 } : normalize(anchor)
+    // 핵(메인 에이전트)의 도구는 한 방향에 몰리면 라벨이 겹쳐 못 읽는다 — 껍질 전체에 흩는다
+    const around = atCenter ? spread(agent.calls.length) : []
 
     agent.calls.forEach((call, j) => {
-      const dir = jitter(outward, j, agent.calls.length)
+      const dir = atCenter ? around[j] : jitter(outward, j, agent.calls.length)
       const p = snap(outer, dir, usedOuter)
       const id = `tool:${call.callId}`
+      const described = describeCall(call.toolName, call.input)
       position.set(id, p)
       nodes.push({
         id,
         kind: 'tool',
         parentId: agent.id === root.id ? null : agent.id,
-        label: call.toolName,
+        label: described.label,
+        toolKind: described.kind,
         statusClass: `tool-${call.status}`,
         status: call.status,
         position: p,
         shell: 1,
       })
-      links.push({ id: `link-${id}`, from: anchor, to: p, kind: 'tool', status: call.status })
+      links.push({ id: `link-${id}`, from: anchor, to: p, kind: 'tool', status: call.status, toolKind: described.kind })
     })
   }
 

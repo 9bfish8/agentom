@@ -3,7 +3,7 @@
  * The local agentom server.
  *
  *   POST /hook          Claude Code hook input (from hook.mjs)
- *   GET  /api/agentom   tells the viewer it runs in live mode
+ *   GET  /api/agentom   tells the viewer it runs in live (or replay) mode
  *   GET  /api/stream    Server-Sent Events: every turn so far, then live ones
  *   GET  /*             the built viewer (dist/)
  *
@@ -28,15 +28,28 @@ const MIME = {
 const MAX_BODY = 5 * 1024 * 1024
 
 /**
- * @param {{ port: number, distDir: string, onReady?: (url: string) => void }} opts
+ * @param {{
+ *   port: number,
+ *   distDir: string,
+ *   onReady?: (url: string) => void,
+ *   mode?: 'live' | 'replay',
+ *   onFirstViewer?: () => void,
+ * }} opts
+ * @returns {import('node:http').Server & { ingest: (input: any) => void }}
  */
-export function startServer({ port, distDir, onReady }) {
+export function startServer({ port, distDir, onReady, mode = 'live', onFirstViewer }) {
   const { translate } = createTranslator()
   /** @type {any[]} every message so far, replayed to each new viewer */
   const history = []
   /** @type {Set<import('node:http').ServerResponse>} */
   const clients = new Set()
   const root = resolve(distDir)
+  let viewed = false
+
+  /** One hook input, from Claude Code or from a replayed transcript */
+  const ingest = (/** @type {any} */ input) => {
+    for (const msg of translate(input)) broadcast(msg)
+  }
 
   /** @param {any} msg */
   const broadcast = (msg) => {
@@ -59,7 +72,7 @@ export function startServer({ port, distDir, onReady }) {
       })
       req.on('end', () => {
         try {
-          for (const msg of translate(JSON.parse(Buffer.concat(chunks).toString('utf8')))) broadcast(msg)
+          ingest(JSON.parse(Buffer.concat(chunks).toString('utf8')))
         } catch {
           // a malformed body is dropped
         }
@@ -69,7 +82,7 @@ export function startServer({ port, distDir, onReady }) {
     }
 
     if (url.pathname === '/api/agentom') {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ live: true }))
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ live: true, mode }))
       return
     }
 
@@ -82,6 +95,10 @@ export function startServer({ port, distDir, onReady }) {
       res.write(`data: ${JSON.stringify({ kind: 'reset' })}\n\n`)
       for (const msg of history) res.write(`data: ${JSON.stringify(msg)}\n\n`)
       clients.add(res)
+      if (!viewed) {
+        viewed = true
+        onFirstViewer?.()
+      }
       const ping = setInterval(() => res.write(': ping\n\n'), 15000)
       req.on('close', () => {
         clearInterval(ping)
@@ -94,7 +111,7 @@ export function startServer({ port, distDir, onReady }) {
   })
 
   server.listen(port, '127.0.0.1', () => onReady?.(`http://127.0.0.1:${port}`))
-  return server
+  return Object.assign(server, { ingest })
 }
 
 /**

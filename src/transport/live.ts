@@ -20,14 +20,18 @@ export type LiveMessage =
   | { kind: 'event'; runId: string; event: AgentEvent }
   | { kind: 'done'; runId: string }
 
-export async function detectLive(): Promise<boolean> {
+export type LiveMode = 'live' | 'replay'
+
+/** `live` for `npx agentom`, `replay` for `npx agentom replay`, null on the demo site */
+export async function detectLive(): Promise<LiveMode | null> {
   try {
     const res = await fetch('/api/agentom', { headers: { Accept: 'application/json' } })
-    if (!res.ok) return false
-    const data = (await res.json()) as { live?: unknown }
-    return data.live === true
+    if (!res.ok) return null
+    const data = (await res.json()) as { live?: unknown; mode?: unknown }
+    if (data.live !== true) return null
+    return data.mode === 'replay' ? 'replay' : 'live'
   } catch {
-    return false
+    return null
   }
 }
 

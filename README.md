@@ -31,6 +31,26 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 
 Once agentom is on npm, the commands become `npx agentom init` and `npx agentom`.
 
+### What you see
+
+![A replayed session: tools labeled with the file or command they worked on and colored by kind, the result card in the corner, one failed test run blinking red](docs/replay.jpg)
+
+- **What each tool did, not just its name.** `Edit · Button.tsx`, `Bash · npm test`, `WebFetch · developer.mozilla.org`. Orbs are colored by kind (read, edit, run, search, web, delegate), and a failed call blinks red.
+- **A result card for every turn.** Files changed, reads, commands, searches, subagents, failures and time taken. It counts up live while Claude works and flashes when the turn ends.
+- **Record it.** The ● 녹화 button saves the canvas, labels included, as an MP4 (WebM where the browser can't do MP4), ready to post. Chrome crops it to the canvas.
+
+## Replay a past session
+
+No hooks needed. agentom reads the transcript Claude Code already keeps in `~/.claude/projects/`:
+
+```bash
+node cli/bin.mjs sessions              # recent sessions of this project
+node cli/bin.mjs replay                # replay the newest one
+node cli/bin.mjs replay 3f2a91c0 --speed 20   # a session by id prefix, 20x
+```
+
+The replay starts when the viewer opens, at 8x by default, with long pauses cut short. The result card still shows how long the turn really took. The transcript format is internal to Claude Code and undocumented, so replay reads it defensively and skips what it does not know.
+
 ## Demo mode
 
 ```bash
@@ -63,10 +83,11 @@ Anything that can emit these six events can be drawn. Claude Code hook inputs ar
 ## Roadmap
 
 1. Viewer, demo mode
-2. Live view of your Claude Code session through hooks (this version)
-3. Publish to npm, save sessions to replay them later
-4. Local debate mode on your own Claude Code
-5. Adapters for other agent SDKs, and a React component (`<AtomView />`)
+2. Live view of your Claude Code session through hooks
+3. Tool labels, result cards, recording, and replay of past sessions (this version)
+4. Publish to npm
+5. Local debate mode on your own Claude Code
+6. Adapters for other agent SDKs, and a React component (`<AtomView />`)
 
 ## Origin
 

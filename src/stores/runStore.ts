@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
-import { connectLive, type LiveMessage } from '../transport/live'
+import { connectLive, type LiveMessage, type LiveMode } from '../transport/live'
 import {
   createDriver,
   createRun,
@@ -63,10 +63,12 @@ interface RunStore {
   live: boolean
   /** 라이브 스트림이 연결돼 있는지 */
   liveConnected: boolean
+  /** `agentom replay`로 지난 세션을 다시 트는 중이면 'replay' */
+  liveMode: LiveMode
 
   submit: (prompt: string, options?: { newTopic?: boolean }) => Promise<void>
   /** Claude Code 세션을 실시간으로 받기 시작한다 */
-  startLive: () => void
+  startLive: (mode?: LiveMode) => void
   /** 새로고침 뒤, 아직 안 끝난 실행이나 비어 있는 턴을 다시 불러온다 */
   resume: () => void
   /** 질문 제목과 결론을 LLM으로 줄인다 (백엔드가 있을 때만) */
@@ -97,12 +99,13 @@ export const useRunStore = create<RunStore>()(
       speed: 1,
       live: false,
       liveConnected: false,
+      liveMode: 'live',
 
-      startLive() {
+      startLive(mode = 'live') {
         driver?.stop()
         driver = null
         stopLive?.()
-        set({ live: true })
+        set({ live: true, liveMode: mode })
         stopLive = connectLive(
           (msg) => applyLive(set, msg),
           (liveConnected) => set({ liveConnected }),

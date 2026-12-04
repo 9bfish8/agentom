@@ -32,11 +32,11 @@ export default function App() {
   // 데모는 새로고침해도 대화가 남아 있다. 아직 안 끝난 실행이면 다시 붙는다.
   useEffect(() => {
     let cancelled = false
-    void detectLive().then((isLive) => {
+    void detectLive().then((mode) => {
       if (cancelled) return
-      if (isLive) {
+      if (mode) {
         start()
-        startLive()
+        startLive(mode)
       } else {
         resume()
       }
