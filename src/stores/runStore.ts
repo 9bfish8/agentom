@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
+import { connectLive, type LiveMessage } from '../transport/live'
 import {
   createDriver,
   createRun,
@@ -58,8 +59,14 @@ interface RunStore {
   speed: number
   /** 질문을 보내지 못했을 때의 사유. 화면에 띄운다. */
   submitError?: string
+  /** `npx agentom`이 띄운 화면이면 true. 질문은 Claude Code에서 온다. */
+  live: boolean
+  /** 라이브 스트림이 연결돼 있는지 */
+  liveConnected: boolean
 
   submit: (prompt: string, options?: { newTopic?: boolean }) => Promise<void>
+  /** Claude Code 세션을 실시간으로 받기 시작한다 */
+  startLive: () => void
   /** 새로고침 뒤, 아직 안 끝난 실행이나 비어 있는 턴을 다시 불러온다 */
   resume: () => void
   /** 질문 제목과 결론을 LLM으로 줄인다 (백엔드가 있을 때만) */
@@ -75,6 +82,7 @@ interface RunStore {
 }
 
 let driver: RunDriver | null = null
+let stopLive: (() => void) | null = null
 
 const newThreadId = () => `thread-${Date.now().toString(36)}`
 
@@ -87,6 +95,19 @@ export const useRunStore = create<RunStore>()(
       submitting: false,
       cursor: null,
       speed: 1,
+      live: false,
+      liveConnected: false,
+
+      startLive() {
+        driver?.stop()
+        driver = null
+        stopLive?.()
+        set({ live: true })
+        stopLive = connectLive(
+          (msg) => applyLive(set, msg),
+          (liveConnected) => set({ liveConnected }),
+        )
+      },
 
       async submit(prompt, options) {
         const trimmed = prompt.trim()
@@ -192,6 +213,8 @@ export const useRunStore = create<RunStore>()(
       disconnect() {
         driver?.stop()
         driver = null
+        stopLive?.()
+        stopLive = null
       },
 
       setCursor: (cursor) => set({ cursor }),
@@ -269,6 +292,43 @@ function handlersFor(set: SetFn, runId: string, onSettled?: (id: string) => void
 }
 
 type SetFn = (fn: (s: RunStore) => Partial<RunStore>) => void
+
+/**
+ * 라이브 메시지 하나를 적용한다.
+ *
+ * 서버는 접속할 때마다 처음부터 다시 보내므로(reset 뒤 전체 재생) 여기서는 그대로 쌓기만 한다.
+ * 새 턴이 열리면 화면이 그 턴을 따라간다. 같은 세션의 앞 턴에 붙어서 분자가 된다.
+ */
+function applyLive(set: SetFn, msg: LiveMessage) {
+  switch (msg.kind) {
+    case 'reset':
+      set(() => ({ turns: [], activeId: null, cursor: null }))
+      break
+    case 'open':
+      set((s) => {
+        if (s.turns.some((t) => t.id === msg.runId)) return {}
+        const turn: Turn = {
+          id: msg.runId,
+          parentId: msg.parentRunId,
+          prompt: msg.title,
+          title: msg.title,
+          events: [],
+          createdAt: msg.createdAt,
+          conn: 'streaming',
+        }
+        return { turns: [...s.turns, turn], activeId: msg.runId, cursor: null }
+      })
+      break
+    case 'event':
+      set((s) => ({
+        turns: s.turns.map((t) => (t.id === msg.runId ? { ...t, events: [...t.events, msg.event] } : t)),
+      }))
+      break
+    case 'done':
+      patch(set, msg.runId, { conn: 'done' })
+      break
+  }
+}
 
 /** 특정 턴의 필드만 갱신한다 (스트림 콜백이 늦게 도착해도 다른 턴을 건드리지 않는다) */
 function patch(set: SetFn, runId: string, fields: Partial<Turn>) {
