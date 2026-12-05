@@ -1,8 +1,10 @@
 import { useT } from '../../i18n'
 import { activeTurn, useRunStore } from '../../stores/runStore'
+import { AskBar } from './AskBar'
 
 /**
- * 라이브 모드의 아래 띠. 입력창 대신 들어간다 — 질문은 Claude Code에서 온다.
+ * 라이브 모드의 아래 띠. 보통은 상태만 보여 주고(질문은 Claude Code에서 온다),
+ * `--prompt`로 켰으면 화면에서 바로 질문하는 입력창이 된다.
  */
 export function LiveBar() {
   const t = useT()
@@ -11,6 +13,9 @@ export function LiveBar() {
   const turnCount = useRunStore((s) => s.turns.length)
   const replay = useRunStore((s) => s.liveMode === 'replay')
   const sample = useRunStore((s) => s.liveMode === 'sample')
+  const canAsk = useRunStore((s) => s.promptConfig !== null && s.liveMode === 'live')
+
+  if (canAsk) return <AskBar />
 
   if (sample) {
     return (

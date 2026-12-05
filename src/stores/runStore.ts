@@ -4,7 +4,17 @@ import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
 import { useLang } from '../i18n'
-import { connectLive, playRecording, type LiveMessage, type LiveMode, type Recording } from '../transport/live'
+import {
+  connectLive,
+  playRecording,
+  sendPrompt,
+  stopPrompt,
+  type LiveMessage,
+  type LiveMode,
+  type PromptConfig,
+  type PromptRunState,
+  type Recording,
+} from '../transport/live'
 import {
   createDriver,
   createRun,
@@ -66,10 +76,18 @@ interface RunStore {
   liveConnected: boolean
   /** `agentom replay`로 지난 세션을 다시 트는 중이면 'replay' */
   liveMode: LiveMode
+  /** `npx agentom-3d --prompt`이면 화면에서 질문을 보낼 수 있다 */
+  promptConfig: PromptConfig | null
+  /** 화면에서 보낸 질문의 상태 */
+  promptState: PromptRunState | 'idle'
+  promptError?: string
 
   submit: (prompt: string, options?: { newTopic?: boolean }) => Promise<void>
   /** Claude Code 세션을 실시간으로 받기 시작한다 */
-  startLive: (mode?: LiveMode) => void
+  startLive: (mode?: LiveMode, prompt?: PromptConfig | null) => void
+  /** 화면에서 Claude Code에 질문을 보낸다 (--prompt) */
+  askClaude: (prompt: string, followUp: boolean) => Promise<boolean>
+  stopClaude: () => void
   /** 서버 없이 녹화된 세션을 반복 재생한다 (데모 사이트) */
   startRecording: (rec: Recording) => void
   /** 새로고침 뒤, 아직 안 끝난 실행이나 비어 있는 턴을 다시 불러온다 */
@@ -103,23 +121,40 @@ export const useRunStore = create<RunStore>()(
       live: false,
       liveConnected: false,
       liveMode: 'live',
+      promptConfig: null,
+      promptState: 'idle',
 
-      startLive(mode = 'live') {
+      startLive(mode = 'live', prompt = null) {
         driver?.stop()
         driver = null
         stopLive?.()
-        set({ live: true, liveMode: mode })
+        set({ live: true, liveMode: mode, promptConfig: prompt, promptState: 'idle', promptError: undefined })
         stopLive = connectLive(
           (msg) => applyLive(set, msg),
           (liveConnected) => set({ liveConnected }),
         )
       },
 
+      async askClaude(prompt, followUp) {
+        const config = get().promptConfig
+        const text = prompt.trim()
+        if (!config || !text) return false
+        set({ promptState: 'running', promptError: undefined })
+        const error = await sendPrompt(config, text, followUp)
+        if (error) set({ promptState: 'error', promptError: error })
+        return !error
+      },
+
+      stopClaude() {
+        const config = get().promptConfig
+        if (config) void stopPrompt(config)
+      },
+
       startRecording(rec) {
         driver?.stop()
         driver = null
         stopLive?.()
-        set({ live: true, liveMode: 'sample', liveConnected: true })
+        set({ live: true, liveMode: 'sample', liveConnected: true, promptConfig: null })
         stopLive = playRecording(rec, (msg) => applyLive(set, msg))
       },
 
@@ -341,6 +376,9 @@ function applyLive(set: SetFn, msg: LiveMessage) {
       break
     case 'done':
       patch(set, msg.runId, { conn: 'done' })
+      break
+    case 'prompt':
+      set(() => ({ promptState: msg.state, promptError: msg.state === 'error' ? msg.error : undefined }))
       break
   }
 }

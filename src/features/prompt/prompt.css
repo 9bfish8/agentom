@@ -197,3 +197,21 @@
 
 
 
+
+/* --prompt: 어떤 권한으로 도는지 늘 보이게 */
+.prompt__perm {
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--text);
+}
+
+.prompt__send--stop {
+  background: var(--error);
+}
+
+.prompt__send--stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--error) 80%, #000);
+}

@@ -4,6 +4,9 @@
  * agentom: watch your Claude Code agents as a live 3D atom.
  *
  *   agentom              start the viewer on http://127.0.0.1:4317
+ *   agentom --prompt     ...and let the viewer send prompts to Claude Code (read-only tools)
+ *     --allow-edits      ...that may also edit files
+ *     --allow-bash       ...that may also run shell commands
  *   agentom init         add agentom's hooks to ~/.claude/settings.json
  *   agentom init --project   ...to ./.claude/settings.json instead
  *   agentom uninstall    take the hooks out again
@@ -31,6 +34,10 @@ const positional = args.filter((a) => !a.startsWith('-') && !optionValues.has(a)
 const command = positional[0] ?? 'start'
 const project = args.includes('--project')
 const noOpen = args.includes('--no-open')
+const allowEdits = args.includes('--allow-edits')
+const allowBash = args.includes('--allow-bash')
+// either --allow flag turns prompting on too
+const promptOn = args.includes('--prompt') || allowEdits || allowBash
 const port = Number(process.env.AGENTOM_PORT) || 4317
 
 if (command === 'init') {
@@ -82,6 +89,7 @@ if (command === 'init') {
     port,
     distDir,
     mode: replay ? 'replay' : 'live',
+    prompt: promptOn && !replay ? { cwd: process.cwd(), allowEdits, allowBash } : undefined,
     // A replay waits for the viewer, so it plays from the start on screen
     onFirstViewer: replay ? () => play(server.ingest, inputs, speed) : undefined,
     onReady: (url) => {
@@ -89,6 +97,10 @@ if (command === 'init') {
       else {
         console.log(`agentom is watching. Open ${url}`)
         console.log('Use Claude Code as usual; each prompt becomes an atom.')
+        if (promptOn) {
+          const can = ['read', allowEdits && 'edit files', allowBash && 'run commands'].filter(Boolean).join(', ')
+          console.log(`Prompts from the viewer run \`claude -p\` in ${process.cwd()} (Claude may: ${can}).`)
+        }
       }
       if (!noOpen) openBrowser(url)
     },
@@ -102,7 +114,9 @@ if (command === 'init') {
     process.exit(1)
   })
 } else {
-  console.log('Usage: agentom [init [--project] | uninstall [--project] | sessions | replay [id] [--speed 8] | export [id] [-o file]] [--no-open]')
+  console.log(
+    'Usage: agentom [init [--project] | uninstall [--project] | sessions | replay [id] [--speed 8] | export [id] [-o file]] [--prompt [--allow-edits] [--allow-bash]] [--no-open]',
+  )
   process.exit(command === 'help' ? 0 : 1)
 }
 
