@@ -1,47 +1,64 @@
 {
   "name": "agentom",
-  "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Watch your AI agents as a live 3D atom.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "ai-agents",
+    "agents",
+    "visualization",
+    "observability",
+    "hooks",
+    "three.js",
+    "3d"
+  ],
+  "homepage": "https://9bfish8.github.io/agentom/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/9bfish8/agentom.git"
+  },
+  "bugs": "https://github.com/9bfish8/agentom/issues",
+  "license": "MIT",
+  "author": "9bfish8",
   "type": "module",
+  "bin": {
+    "agentom": "cli/bin.mjs"
+  },
+  "files": [
+    "cli",
+    "!cli/*.test.mjs",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test cli/*.test.mjs",
-    "start": "node cli/bin.mjs"
+    "start": "node cli/bin.mjs",
+    "prepublishOnly": "npm test && npm run build"
   },
-  "dependencies": {
+  "devDependencies": {
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
     "@react-three/postprocessing": "^3.0.5",
-    "@xyflow/react": "^12.8.6",
-    "elkjs": "^0.11.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "three": "^0.185.1",
-    "zustand": "^5.0.8"
-  },
-  "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.185.4",
     "@vitejs/plugin-react": "^4.7.0",
+    "@xyflow/react": "^12.8.6",
+    "elkjs": "^0.11.0",
     "oxlint": "^1.75.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "three": "^0.185.1",
     "typescript": "~5.9.3",
-    "vite": "^6.3.6"
-  },
-  "description": "Watch your AI agents as a live 3D atom.",
-  "license": "MIT",
-  "bin": {
-    "agentom": "cli/bin.mjs"
-  },
-  "files": [
-    "cli",
-    "dist"
-  ],
-  "engines": {
-    "node": ">=18.17"
+    "vite": "^6.3.6",
+    "zustand": "^5.0.8"
   }
 }

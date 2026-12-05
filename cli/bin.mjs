@@ -9,11 +9,14 @@
  *   agentom uninstall    take the hooks out again
  *   agentom replay [id|file] [--speed 8]   replay a past session (newest by default)
  *   agentom sessions     list recent sessions of this project
+ *   agentom export [id|file] [-o out.json] [--speed 8]   save a session as a recording to share
  */
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startServer } from './server.mjs'
+import { writeFileSync } from 'node:fs'
+import { exportRecording } from './export.mjs'
 import { install, uninstall } from './settings.mjs'
 import { findSession, firstPrompt, listSessions, readTranscript, replayDelays } from './transcript.mjs'
 
@@ -23,7 +26,7 @@ const option = (name) => {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
 }
-const optionValues = new Set(['--speed'].map(option).filter(Boolean))
+const optionValues = new Set(['--speed', '-o'].map(option).filter(Boolean))
 const positional = args.filter((a) => !a.startsWith('-') && !optionValues.has(a))
 const command = positional[0] ?? 'start'
 const project = args.includes('--project')
@@ -45,6 +48,20 @@ if (command === 'init') {
     console.log(`${s.id.slice(0, 8)}  ${when}  ${firstPrompt(s.file).slice(0, 60)}`)
   }
   if (sessions.length) console.log('\nReplay one with: agentom replay <id>')
+} else if (command === 'export') {
+  const file = findSession(positional[1])
+  if (!file) {
+    console.error(positional[1] ? `No session matches "${positional[1]}". Try \`agentom sessions\`.` : 'No Claude Code sessions found.')
+    process.exit(1)
+  }
+  const recording = exportRecording(readTranscript(file), { speed: Number(option('--speed')) || 8 })
+  const json = JSON.stringify(recording)
+  const out = option('-o')
+  if (out) {
+    writeFileSync(out, json)
+    console.error(`Saved ${recording.messages.length} messages (${Math.round(recording.duration / 1000)}s) to ${out}.`)
+    console.error('It keeps your prompts and Claude\'s replies. Read it before you publish it.')
+  } else process.stdout.write(json)
 } else if (command === 'start' || command === 'replay') {
   const replay = command === 'replay'
   /** @type {any[]} */
@@ -85,7 +102,7 @@ if (command === 'init') {
     process.exit(1)
   })
 } else {
-  console.log('Usage: agentom [init [--project] | uninstall [--project] | sessions | replay [id] [--speed 8]] [--no-open]')
+  console.log('Usage: agentom [init [--project] | uninstall [--project] | sessions | replay [id] [--speed 8] | export [id] [-o file]] [--no-open]')
   process.exit(command === 'help' ? 0 : 1)
 }
 

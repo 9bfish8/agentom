@@ -8,6 +8,23 @@ export function LiveBar() {
   const conn = useRunStore((s) => activeTurn(s)?.conn ?? 'idle')
   const turnCount = useRunStore((s) => s.turns.length)
   const replay = useRunStore((s) => s.liveMode === 'replay')
+  const sample = useRunStore((s) => s.liveMode === 'sample')
+
+  if (sample) {
+    return (
+      <div className="prompt">
+        <div className="prompt__inner">
+          <p className="prompt__mock">
+            <strong>▶ SAMPLE</strong> · 예시 세션을 반복 재생하고 있어요. 내 Claude Code 세션을 보려면{' '}
+            <code>npx agentom init</code> 후 <code>npx agentom</code> ·{' '}
+            <a href="https://github.com/9bfish8/agentom" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   const status = !connected
     ? 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom이 켜져 있는지 확인해 주세요.'
