@@ -35,7 +35,6 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 
 - **What each tool did, not just its name.** `Edit · Button.tsx`, `Bash · npm test`, `WebFetch · developer.mozilla.org`. Orbs are colored by kind (read, edit, run, search, web, delegate), and a failed call blinks red.
 - **A result card for every turn.** Files changed, reads, commands, searches, subagents, failures and time taken. It counts up live while Claude works and flashes when the turn ends.
-- **Record it** with your OS: Cmd+Shift+5 on macOS, Win+Alt+R (Xbox Game Bar) or the Snipping Tool on Windows. Close the side panel first for a bigger atom.
 
 ## Ask from the viewer
 
