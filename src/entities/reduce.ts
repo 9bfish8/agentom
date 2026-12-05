@@ -1,6 +1,7 @@
 import type { AgentEvent } from './event'
 import { emptyRun, type AgentState, type RunState } from './run'
 import { describeCall } from './toolLabel'
+import { tr } from '../i18n'
 
 /**
  * 순수 리듀서: 이벤트 배열 → 실행 상태.
@@ -25,7 +26,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
           status: 'running',
           startedAt: ev.ts,
           calls: [],
-          log: [{ ts: ev.ts, kind: ev.type, text: `${ev.label} 시작` }],
+          log: [{ ts: ev.ts, kind: ev.type, text: tr('log.started', { name: ev.label }) }],
           speeches: [],
         }
         state.agents[ev.agentId] = agent
@@ -38,7 +39,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
         if (!agent) break
         agent.status = 'thinking'
         agent.thought = ev.summary
-        agent.log.push({ ts: ev.ts, kind: ev.type, text: ev.summary ?? '사고 중' })
+        agent.log.push({ ts: ev.ts, kind: ev.type, text: ev.summary ?? tr('log.thinking') })
         // 전문이 오면 따로 쌓는다 — 로그는 한 줄짜리라 긴 발언을 담기에 맞지 않는다
         if (ev.detail) {
           agent.speeches.push({ ts: ev.ts, summary: ev.summary ?? '', text: ev.detail })
@@ -57,7 +58,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
           startedAt: ev.ts,
           status: 'running',
         })
-        agent.log.push({ ts: ev.ts, kind: ev.type, text: `${describeCall(ev.toolName, ev.input).label} 호출` })
+        agent.log.push({ ts: ev.ts, kind: ev.type, text: tr('log.called', { name: describeCall(ev.toolName, ev.input).label }) })
         break
       }
 
@@ -76,7 +77,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
         agent.log.push({
           ts: ev.ts,
           kind: ev.type,
-          text: ev.error ? `${call.toolName} 실패: ${ev.error}` : `${call.toolName} 완료`,
+          text: ev.error ? tr('log.failed', { name: call.toolName, error: ev.error }) : tr('log.ok', { name: call.toolName }),
         })
         break
       }
@@ -122,7 +123,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
         agent.log.push({
           ts: ev.ts,
           kind: ev.type,
-          text: ev.status === 'error' ? `실패: ${ev.result ?? ''}` : '완료',
+          text: ev.status === 'error' ? tr('log.agentFailed', { result: ev.result ?? '' }) : tr('log.agentDone'),
         })
         break
       }

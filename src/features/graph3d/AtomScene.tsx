@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { runStateOf, useRunStore, type Turn } from '../../stores/runStore'
 import { useViewStore } from '../../stores/viewStore'
 import type { ToolKind } from '../../entities/toolLabel'
+import { useT } from '../../i18n'
 import { Recorder } from './Recorder'
 import { TurnHud } from './TurnHud'
 import {
@@ -66,15 +67,7 @@ const KIND_COLOR: Record<ToolKind, string> = {
   other: '#9fb4d6',
 }
 
-const LEGEND: [ToolKind | 'error', string][] = [
-  ['read', '읽기'],
-  ['edit', '수정'],
-  ['run', '실행'],
-  ['search', '검색'],
-  ['web', '웹'],
-  ['agent', '위임'],
-  ['error', '실패'],
-]
+const LEGEND: (Exclude<ToolKind, 'other'> | 'error')[] = ['read', 'edit', 'run', 'search', 'web', 'agent', 'error']
 
 const toolColor = (status: string, kind?: ToolKind) =>
   status === 'error' ? COLOR.error : kind ? KIND_COLOR[kind] : colorOf(status)
@@ -88,6 +81,7 @@ const LATTICE = '#2f7fd0'
 const TARGET = '#ffb347'
 
 export function AtomScene() {
+  const t = useT()
   const turns = useRunStore((s) => s.turns)
   const activeId = useRunStore((s) => s.activeId)
   const selectTurn = useRunStore((s) => s.selectTurn)
@@ -178,17 +172,17 @@ export function AtomScene() {
 
       <div className="atom3d__scan" />
       <TurnHud />
-      <div className="atom3d__legend" aria-label="도구 색 구분">
-        {LEGEND.map(([kind, text]) => (
+      <div className="atom3d__legend" aria-label={t('legend.label')}>
+        {LEGEND.map((kind) => (
           <span key={kind} style={{ '--accent': kind === 'error' ? COLOR.error : KIND_COLOR[kind] } as React.CSSProperties}>
-            {text}
+            {t(`kind.${kind}`)}
           </span>
         ))}
       </div>
       <div className="atom3d__hud">
-        <span className="atom3d__hint">드래그: 회전 · 휠: 확대 · 클릭: 선택 · 원자를 끌면 자리 이동</span>
+        <span className="atom3d__hint">{t('hud.hint')}</span>
         <button className={spin ? 'is-on' : undefined} onClick={() => setSpin((v) => !v)}>
-          자동 회전 {spin ? 'ON' : 'OFF'}
+          {t('hud.spin')} {spin ? 'ON' : 'OFF'}
         </button>
         <Recorder />
       </div>
@@ -620,6 +614,7 @@ function Nucleus({
   discussionId?: string
   onSelect: () => void
 }) {
+  const t = useT()
   const core = useRef<THREE.MeshStandardMaterial>(null)
   // 다음 질문이 붙을 원자는 상태색을 벗어난 호박색으로 — 한눈에 겨냥한 곳이 보인다
   const color = target ? TARGET : colorOf(atom.rootStatus)
@@ -673,7 +668,7 @@ function Nucleus({
               질문 전문을 띄우면 원자마다 문단이 붙어 화면을 못 읽는다. */}
           <b>{shortTitle(title || atom.question || atom.rootLabel, 22)}</b>
           <span>
-            {target ? '↳ 여기에 이어서' : discussionId ? discussionId.slice(0, 8) : atom.rootLabel}
+            {target ? t('atom.followHere') : discussionId ? discussionId.slice(0, 8) : atom.rootLabel}
           </span>
         </div>
       </Html>

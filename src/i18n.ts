@@ -1,0 +1,280 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+/**
+ * Korean and English UI.
+ *
+ * The language follows the browser the first time (Korean for ko-*, English
+ * otherwise) and the toolbar toggle remembers a choice. Strings live here in
+ * one table so both languages stay side by side and nothing is left
+ * half-translated.
+ *
+ * Content (prompts, Claude's replies, file names) is never translated.
+ * The `?mock` demo's generated discussion stays Korean.
+ */
+
+export type Lang = 'ko' | 'en'
+
+const browserLang = (): Lang =>
+  typeof navigator !== 'undefined' && /^ko\b/i.test(navigator.language) ? 'ko' : 'en'
+
+export const useLang = create<{ lang: Lang; setLang: (lang: Lang) => void }>()(
+  persist((set) => ({ lang: browserLang(), setLang: (lang) => set({ lang }) }), { name: 'agentom-lang' }),
+)
+
+type Vars = Record<string, string | number>
+type Entry = string | ((v: Vars) => string)
+
+const ko = {
+  // 3D view
+  'legend.label': '도구 색 구분',
+  'kind.read': '읽기',
+  'kind.edit': '수정',
+  'kind.run': '실행',
+  'kind.search': '검색',
+  'kind.web': '웹',
+  'kind.agent': '위임',
+  'kind.error': '실패',
+  'hud.hint': '드래그: 회전 · 휠: 확대 · 클릭: 선택 · 원자를 끌면 자리 이동',
+  'hud.spin': '자동 회전',
+  'atom.followHere': '↳ 여기에 이어서',
+  'scene.loading': '3D 엔진을 불러오는 중…',
+
+  // result card
+  'card.running': '● 작업 중',
+  'card.done': '✓ 턴 완료',
+  'card.stopped': '✕ 중단됨',
+  'card.tools': (v) => `도구 ${v.n}번`,
+  'card.subagents': (v) => `서브에이전트 ${v.n}`,
+  'card.failed': (v) => `실패 ${v.n}`,
+  'card.more': (v) => ` 외 ${v.n}개`,
+  'duration.min': (v) => `${v.m}분 ${v.s}초`,
+  'duration.sec': (v) => `${v.s}초`,
+
+  // recorder
+  'rec.start': '● 녹화',
+  'rec.stop': (v) => `■ 정지 ${v.clock}`,
+  'rec.startTitle': '이 화면을 영상으로 녹화합니다',
+  'rec.stopTitle': '녹화를 멈추고 영상 파일로 저장합니다',
+  'rec.canvasOnly': '라벨 없이 원자만 녹화됩니다',
+
+  // bottom bar (live / replay / sample)
+  'bar.sample': '예시 세션을 반복 재생하고 있어요. 내 Claude Code 세션을 보려면',
+  'bar.sampleThen': '후',
+  'bar.sampleEnd': '를 실행해 보세요',
+  'bar.offline': 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom-3d가 켜져 있는지 확인해 주세요.',
+  'bar.replayPreparing': '지난 세션 재생을 준비하는 중입니다.',
+  'bar.waitingFirst': 'Claude Code에서 질문을 보내면 여기에 원자가 생깁니다.',
+  'bar.replaying': (v) => `지난 세션을 다시 재생하는 중입니다 (${v.n}번째 턴).`,
+  'bar.working': 'Claude가 작업 중입니다.',
+  'bar.waitingNext': '다음 질문을 기다리는 중입니다.',
+
+  // empty canvas
+  'empty.liveTitle': 'Claude Code를 기다리는 중',
+  'empty.live1': 'Claude Code에서 질문을 보내면 질문이 원자핵이 되고,',
+  'empty.live2': '서브에이전트와 도구 호출이 그 주위에 실시간으로 그려집니다.',
+  'empty.live3a': '아무것도 안 나타나면',
+  'empty.live3b': '후 Claude Code를 다시 시작해 주세요.',
+  'empty.starting': '실행을 준비하는 중…',
+  'empty.mockTitle': '아래에 요청을 입력해 보세요',
+  'empty.mock1': '요청을 보내면 에이전트들이 생성되고, 서로 메시지를 주고받으며',
+  'empty.mock2': '도구를 호출하는 과정이 이 자리에 실시간으로 그려집니다.',
+
+  // toolbar
+  'toolbar.fold': '툴바 접기',
+  'toolbar.unfold': '툴바 펼치기',
+  'toolbar.turns': (v) => `${v.n}개 턴`,
+  'toolbar.waiting': 'Claude Code를 기다리는 중',
+  'toolbar.idle': '요청을 입력하면 실행이 시작됩니다',
+  'toolbar.lang': 'Language',
+
+  // side panel
+  'panel.resize': '사이드바 너비 조절',
+  'panel.result': '결과',
+  'panel.agent': '에이전트',
+  'panel.close': '닫기 (Esc)',
+
+  // result view
+  'result.starting': '실행을 시작하는 중…',
+  'result.idle': '아래 입력창에 요청을 입력하세요.',
+  'result.liveIdle': 'Claude Code에서 질문을 보내면 여기에 대화가 쌓입니다.',
+  'result.search': '질문·답변 검색',
+  'result.count': (v) => `${v.n}건`,
+  'result.clear': '지우기',
+  'result.noMatch': (v) => `"${v.q}" 와 맞는 대화가 없습니다.`,
+  'result.gotoTitle': '이 대화를 캔버스에서 보기',
+  'result.goto': '보기',
+  'result.viewing': '보는 중',
+  'result.inProgress': '진행 중…',
+  'result.partial': '부분 실패',
+  'result.complete': '완료',
+  'result.answer': '답변',
+  'result.copy': '복사',
+  'result.copied': '복사됨',
+  'result.digest': '요약',
+  'result.none': '결과 없음',
+  'result.expand': '크게 보기 ⤢',
+  'result.copyId': '(클릭하면 복사)',
+  'result.elapsed': '경과',
+  'result.agents': '에이전트',
+  'result.tools': '도구',
+  'result.toolsFailed': (v) => `${v.n} (실패 ${v.f})`,
+  'result.tokens': '토큰',
+  'result.noAgents': '아직 실행된 에이전트가 없습니다.',
+  'result.progress': '진행 중',
+  'result.wrapping': '하위 작업은 끝났고 최종 정리를 기다리는 중입니다.',
+  'result.working': '작업 중',
+
+  // inspector
+  'insp.speech': '발언',
+  'insp.empty': '캔버스에서 노드를 클릭하면 해당 에이전트의 입출력과 로그를 볼 수 있습니다.',
+  'insp.role': '역할',
+  'insp.took': '소요',
+  'insp.calls': '도구 호출',
+  'insp.callCount': (v) => `${v.n}회`,
+  'insp.tokens': '토큰',
+  'insp.result': '결과',
+  'insp.speeches': (v) => `발언 ${v.n}건`,
+  'insp.running': '진행 중',
+  'insp.log': '로그',
+
+  // agent log lines
+  'log.started': (v) => `${v.name} 시작`,
+  'log.thinking': '사고 중',
+  'log.called': (v) => `${v.name} 호출`,
+  'log.failed': (v) => `${v.name} 실패: ${v.error}`,
+  'log.ok': (v) => `${v.name} 완료`,
+  'log.agentFailed': (v) => `실패: ${v.result}`,
+  'log.agentDone': '완료',
+} satisfies Record<string, Entry>
+
+export type MessageKey = keyof typeof ko
+
+const en: Record<MessageKey, Entry> = {
+  'legend.label': 'Tool colors',
+  'kind.read': 'Read',
+  'kind.edit': 'Edit',
+  'kind.run': 'Run',
+  'kind.search': 'Search',
+  'kind.web': 'Web',
+  'kind.agent': 'Delegate',
+  'kind.error': 'Failed',
+  'hud.hint': 'Drag: rotate · Wheel: zoom · Click: select · Drag an atom to move it',
+  'hud.spin': 'Auto-rotate',
+  'atom.followHere': '↳ Follow-up goes here',
+  'scene.loading': 'Loading the 3D engine…',
+
+  'card.running': '● Working',
+  'card.done': '✓ Turn done',
+  'card.stopped': '✕ Stopped',
+  'card.tools': (v) => `${v.n} tool calls`,
+  'card.subagents': (v) => `${v.n} subagent${v.n === 1 ? '' : 's'}`,
+  'card.failed': (v) => `${v.n} failed`,
+  'card.more': (v) => ` +${v.n} more`,
+  'duration.min': (v) => `${v.m}m ${v.s}s`,
+  'duration.sec': (v) => `${v.s}s`,
+
+  'rec.start': '● Record',
+  'rec.stop': (v) => `■ Stop ${v.clock}`,
+  'rec.startTitle': 'Record this view as a video',
+  'rec.stopTitle': 'Stop and save the video',
+  'rec.canvasOnly': 'Recording the atoms only, without labels',
+
+  'bar.sample': 'Playing a sample session on repeat. To watch your own Claude Code session, run',
+  'bar.sampleThen': 'then',
+  'bar.sampleEnd': '',
+  'bar.offline': 'Lost the agentom server. Check that npx agentom-3d is still running in your terminal.',
+  'bar.replayPreparing': 'Getting the replay ready.',
+  'bar.waitingFirst': 'Send a prompt in Claude Code and an atom appears here.',
+  'bar.replaying': (v) => `Replaying a past session (turn ${v.n}).`,
+  'bar.working': 'Claude is working.',
+  'bar.waitingNext': 'Waiting for the next prompt.',
+
+  'empty.liveTitle': 'Waiting for Claude Code',
+  'empty.live1': 'Send a prompt in Claude Code: it becomes the nucleus,',
+  'empty.live2': 'and subagents and tool calls light up around it as they happen.',
+  'empty.live3a': 'Nothing showing up? Run',
+  'empty.live3b': 'and restart Claude Code.',
+  'empty.starting': 'Getting the run ready…',
+  'empty.mockTitle': 'Type a request below',
+  'empty.mock1': 'Send a request and agents appear, message each other',
+  'empty.mock2': 'and call tools, drawn here as it happens.',
+
+  'toolbar.fold': 'Collapse toolbar',
+  'toolbar.unfold': 'Expand toolbar',
+  'toolbar.turns': (v) => `${v.n} turn${v.n === 1 ? '' : 's'}`,
+  'toolbar.waiting': 'Waiting for Claude Code',
+  'toolbar.idle': 'Type a request to start a run',
+  'toolbar.lang': 'Language',
+
+  'panel.resize': 'Resize sidebar',
+  'panel.result': 'Results',
+  'panel.agent': 'Agent',
+  'panel.close': 'Close (Esc)',
+
+  'result.starting': 'Starting the run…',
+  'result.idle': 'Type a request in the box below.',
+  'result.liveIdle': 'Prompts you send in Claude Code collect here.',
+  'result.search': 'Search prompts and answers',
+  'result.count': (v) => `${v.n} found`,
+  'result.clear': 'Clear',
+  'result.noMatch': (v) => `Nothing matches "${v.q}".`,
+  'result.gotoTitle': 'Show this turn on the canvas',
+  'result.goto': 'Show',
+  'result.viewing': 'Viewing',
+  'result.inProgress': 'In progress…',
+  'result.partial': 'Partly failed',
+  'result.complete': 'Done',
+  'result.answer': 'Answer',
+  'result.copy': 'Copy',
+  'result.copied': 'Copied',
+  'result.digest': 'Summary',
+  'result.none': 'No result',
+  'result.expand': 'Expand ⤢',
+  'result.copyId': '(click to copy)',
+  'result.elapsed': 'Time',
+  'result.agents': 'Agents',
+  'result.tools': 'Tools',
+  'result.toolsFailed': (v) => `${v.n} (${v.f} failed)`,
+  'result.tokens': 'Tokens',
+  'result.noAgents': 'No agents have run yet.',
+  'result.progress': 'In progress',
+  'result.wrapping': 'The subtasks are done; waiting for the final wrap-up.',
+  'result.working': 'Working',
+
+  'insp.speech': 'Message',
+  'insp.empty': "Click a node on the canvas to see that agent's input, output and log.",
+  'insp.role': 'Role',
+  'insp.took': 'Took',
+  'insp.calls': 'Tool calls',
+  'insp.callCount': (v) => `${v.n}`,
+  'insp.tokens': 'Tokens',
+  'insp.result': 'Result',
+  'insp.speeches': (v) => `${v.n} message${v.n === 1 ? '' : 's'}`,
+  'insp.running': 'Running',
+  'insp.log': 'Log',
+
+  'log.started': (v) => `${v.name} started`,
+  'log.thinking': 'Thinking',
+  'log.called': (v) => `Called ${v.name}`,
+  'log.failed': (v) => `${v.name} failed: ${v.error}`,
+  'log.ok': (v) => `${v.name} done`,
+  'log.agentFailed': (v) => `Failed: ${v.result}`,
+  'log.agentDone': 'Done',
+}
+
+const tables: Record<Lang, Record<MessageKey, Entry>> = { ko, en }
+
+function format(lang: Lang, key: MessageKey, vars: Vars = {}): string {
+  const entry = tables[lang][key] ?? tables.ko[key]
+  return typeof entry === 'function' ? entry(vars) : entry
+}
+
+/** Outside React (reducers, helpers): uses the current language. */
+export const tr = (key: MessageKey, vars?: Vars) => format(useLang.getState().lang, key, vars)
+
+/** In components: re-renders when the language changes. */
+export function useT() {
+  const lang = useLang((s) => s.lang)
+  return (key: MessageKey, vars?: Vars) => format(lang, key, vars)
+}

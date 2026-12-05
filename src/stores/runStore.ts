@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
+import { useLang } from '../i18n'
 import { connectLive, playRecording, type LiveMessage, type LiveMode, type Recording } from '../transport/live'
 import {
   createDriver,
@@ -368,6 +369,8 @@ let memoKey = ''
 let memoValue: RunState = emptyRun()
 
 export function useRunState(): RunState {
+  // 로그 문구가 언어를 따르므로 언어가 바뀌면 다시 접는다
+  const lang = useLang((s) => s.lang)
   return useRunStore((s) => {
     const turn = activeTurn(s)
     if (!turn) {
@@ -379,7 +382,7 @@ export function useRunState(): RunState {
     }
 
     const count = visibleCount(s)
-    const key = `${turn.id}:${turn.events.length}:${count}`
+    const key = `${turn.id}:${turn.events.length}:${count}:${lang}`
     if (key !== memoKey) {
       memoKey = key
       memoValue = reduceEvents(turn.id, turn.events.slice(0, count))

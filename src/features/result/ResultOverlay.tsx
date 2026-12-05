@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useViewStore } from '../../stores/viewStore'
 import { ResultView } from './ResultView'
+import { useT } from '../../i18n'
 
 /** 결과를 캔버스 위 넓은 카드로 펼쳐 보는 오버레이. Esc 또는 배경 클릭으로 닫는다. */
 export function ResultOverlay() {
+  const t = useT()
   const expanded = useViewStore((s) => s.resultExpanded)
   const setResultExpanded = useViewStore((s) => s.setResultExpanded)
 
@@ -22,7 +24,7 @@ export function ResultOverlay() {
     <div className="overlay" onClick={() => setResultExpanded(false)}>
       <div className="overlay__card" onClick={(e) => e.stopPropagation()}>
         <button className="overlay__close" onClick={() => setResultExpanded(false)}>
-          닫기 (Esc)
+          {t('panel.close')}
         </button>
         <ResultView expanded />
       </div>

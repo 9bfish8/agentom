@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useT } from '../../i18n'
 
 /**
  * 3D 뷰 진입점.
@@ -11,11 +12,12 @@ const AtomScene = lazy(() =>
 )
 
 export function Flow3D() {
+  const t = useT()
   return (
     <Suspense
       fallback={
         <div className="atom3d atom3d--loading">
-          <p>3D 엔진을 불러오는 중…</p>
+          <p>{t('scene.loading')}</p>
         </div>
       }
     >

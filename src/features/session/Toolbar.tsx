@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLang, useT } from '../../i18n'
 import { activeTurn, useRunStore } from '../../stores/runStore'
 
 /**
@@ -13,13 +14,16 @@ export function Toolbar() {
   const turnCount = useRunStore((s) => s.turns.length)
   const live = useRunStore((s) => s.live)
   const [open, setOpen] = useState(true)
+  const t = useT()
+  const lang = useLang((s) => s.lang)
+  const setLang = useLang((s) => s.setLang)
 
   return (
     <header className={`toolbar${open ? '' : ' is-collapsed'}`}>
       <button
         className="toolbar__fold"
         onClick={() => setOpen((v) => !v)}
-        title={open ? '툴바 접기' : '툴바 펼치기'}
+        title={open ? t('toolbar.fold') : t('toolbar.unfold')}
         aria-expanded={open}
       >
         {open ? '▴' : '▾'}
@@ -33,19 +37,31 @@ export function Toolbar() {
             <p>
               {turn ? (
                 <>
-                  {turnCount}개 턴 · {turn.titleSummary || turn.title || turn.prompt}
+                  {t('toolbar.turns', { n: turnCount })} · {turn.titleSummary || turn.title || turn.prompt}
                   <code className="toolbar__id" title={turn.id}>
                     {turn.id.slice(0, 8)}
                   </code>
                 </>
               ) : (
-                live ? 'Claude Code를 기다리는 중' : '요청을 입력하면 실행이 시작됩니다'
+                live ? t('toolbar.waiting') : t('toolbar.idle')
               )}
             </p>
           )}
         </div>
       </div>
 
+      <div className="toolbar__lang" role="group" aria-label={t('toolbar.lang')}>
+        {(['en', 'ko'] as const).map((code) => (
+          <button
+            key={code}
+            className={lang === code ? 'is-on' : undefined}
+            aria-pressed={lang === code}
+            onClick={() => setLang(code)}
+          >
+            {code === 'en' ? 'EN' : '한'}
+          </button>
+        ))}
+      </div>
     </header>
   )
 }
