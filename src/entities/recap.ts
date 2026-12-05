@@ -1,4 +1,5 @@
 import type { RunState } from './run'
+import { tr } from '../i18n'
 import { EDIT_TOOLS, describeCall, fileName, type ToolKind } from './toolLabel'
 
 /**
@@ -55,9 +56,9 @@ export function recapRun(run: RunState): TurnRecap {
   }
 }
 
-/** 133 -> "2분 13초", 9.4 -> "9초" */
+/** 133 -> "2분 13초" / "2m 13s", 9.4 -> "9초" / "9s" */
 export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   const m = Math.floor(s / 60)
-  return m > 0 ? `${m}분 ${s % 60}초` : `${s}초`
+  return m > 0 ? tr('duration.min', { m, s: s % 60 }) : tr('duration.sec', { s })
 }

@@ -1,4 +1,5 @@
 import { formatDuration, recapRun } from '../../entities/recap'
+import { useT } from '../../i18n'
 import { activeTurn, useRunState, useRunStore } from '../../stores/runStore'
 
 /**
@@ -9,6 +10,7 @@ import { activeTurn, useRunState, useRunStore } from '../../stores/runStore'
  * without opening the side panel.
  */
 export function TurnHud() {
+  const t = useT()
   const run = useRunState()
   const turn = useRunStore(activeTurn)
   if (!turn || run.agentOrder.length === 0) return null
@@ -19,10 +21,10 @@ export function TurnHud() {
   const state = failedTurn ? 'error' : done ? 'done' : 'running'
 
   const stats: [string, number][] = [
-    ['수정', recap.byKind.edit],
-    ['읽기', recap.byKind.read],
-    ['실행', recap.byKind.run],
-    ['검색', recap.byKind.search + recap.byKind.web],
+    [t('kind.edit'), recap.byKind.edit],
+    [t('kind.read'), recap.byKind.read],
+    [t('kind.run'), recap.byKind.run],
+    [t('kind.search'), recap.byKind.search + recap.byKind.web],
   ]
 
   const shown = recap.filesChanged.slice(0, 3)
@@ -32,7 +34,7 @@ export function TurnHud() {
     // key가 바뀌면 다시 마운트되어 완료 순간에 한 번 번쩍인다
     <section key={`${turn.id}:${state}`} className={`turnhud turnhud--${state}`} aria-live="polite">
       <header>
-        <b>{failedTurn ? '✕ 중단됨' : done ? '✓ 턴 완료' : '● 작업 중'}</b>
+        <b>{failedTurn ? t('card.stopped') : done ? t('card.done') : t('card.running')}</b>
         <span>{formatDuration(recap.elapsed)}</span>
       </header>
 
@@ -46,15 +48,15 @@ export function TurnHud() {
       </div>
 
       <p className="turnhud__meta">
-        도구 {recap.toolCalls}번
-        {recap.subagents > 0 && <> · 서브에이전트 {recap.subagents}</>}
-        {recap.failed > 0 && <em> · 실패 {recap.failed}</em>}
+        {t('card.tools', { n: recap.toolCalls })}
+        {recap.subagents > 0 && <> · {t('card.subagents', { n: recap.subagents })}</>}
+        {recap.failed > 0 && <em> · {t('card.failed', { n: recap.failed })}</em>}
       </p>
 
       {shown.length > 0 && (
         <p className="turnhud__files" title={recap.filesChanged.join('\n')}>
           {shown.join(', ')}
-          {more > 0 && ` 외 ${more}개`}
+          {more > 0 && t('card.more', { n: more })}
         </p>
       )}
     </section>

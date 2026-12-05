@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../../i18n'
 
 /**
  * Record the canvas as a video, to share a session.
@@ -48,7 +49,7 @@ async function captureArea(area: HTMLElement): Promise<{ stream: MediaStream; fu
   }
 
   const canvas = area.querySelector('canvas')
-  if (!canvas) throw new Error('녹화할 캔버스가 없습니다.')
+  if (!canvas) throw new Error('No canvas to record.')
   return { stream: canvas.captureStream(30), full: false }
 }
 
@@ -59,6 +60,7 @@ function fileStamp(): string {
 }
 
 export function Recorder() {
+  const t = useT()
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [note, setNote] = useState('')
@@ -110,7 +112,7 @@ export function Recorder() {
     rec.start(1000)
     recorder.current = rec
     setRecording(true)
-    if (!full) setNote('라벨 없이 원자만 녹화됩니다')
+    if (!full) setNote(t('rec.canvasOnly'))
   }
 
   const stop = () => recorder.current?.state !== 'inactive' && recorder.current?.stop()
@@ -122,9 +124,9 @@ export function Recorder() {
       <button
         className={`recorder${recording ? ' is-recording' : ''}`}
         onClick={recording ? stop : start}
-        title={recording ? '녹화를 멈추고 영상 파일로 저장합니다' : '이 화면을 영상으로 녹화합니다'}
+        title={recording ? t('rec.stopTitle') : t('rec.startTitle')}
       >
-        {recording ? `■ 정지 ${clock}` : '● 녹화'}
+        {recording ? t('rec.stop', { clock }) : t('rec.start')}
       </button>
       {note && <span>{note}</span>}
     </>

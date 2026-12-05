@@ -25,6 +25,7 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 - **It stays out of the way.** The hooks run in the background (`async`), and if agentom is not running they do nothing.
 - `init --project` writes to `./.claude/settings.json` instead. `uninstall` takes the hooks out and leaves the rest of the file alone. A backup is saved next to the file each time.
 - Use another port with `AGENTOM_PORT` (set it for Claude Code too).
+- The viewer speaks English and Korean. It follows your browser, and the EN / 한 toggle in the top bar switches it.
 - Node 18.17 or newer. The package has no dependencies: the viewer ships prebuilt.
 - The npm package is `agentom-3d` (npm refused `agentom` as too close to an existing name). Installed globally, the command is plain `agentom`.
 

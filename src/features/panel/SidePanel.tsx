@@ -4,6 +4,7 @@ import { useRunState } from '../../stores/runStore'
 import { MAX_PANEL, MIN_PANEL, useViewStore } from '../../stores/viewStore'
 import { Inspector } from '../inspector/Inspector'
 import { ResultView } from '../result/ResultView'
+import { useT } from '../../i18n'
 
 /**
  * 우측 상세 패널.
@@ -14,6 +15,7 @@ import { ResultView } from '../result/ResultView'
  * 너비는 왼쪽 모서리를 끌어 조절하고 저장된다.
  */
 export function SidePanel() {
+  const t = useT()
   const run = useRunState()
   const tab = useViewStore((s) => s.panelTab)
   const setTab = useViewStore((s) => s.setTab)
@@ -57,7 +59,7 @@ export function SidePanel() {
         className="panel__resize"
         role="separator"
         aria-orientation="vertical"
-        aria-label="사이드바 너비 조절"
+        aria-label={t('panel.resize')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={stop}
@@ -67,13 +69,13 @@ export function SidePanel() {
 
       <nav className="panel__tabs">
         <button data-active={tab === 'result' || undefined} onClick={() => setTab('result')}>
-          결과
+          {t('panel.result')}
           {done && <i className={`tab-dot ${root?.status === 'error' ? 'is-error' : 'is-done'}`} />}
         </button>
         <button data-active={tab === 'agent' || undefined} onClick={() => setTab('agent')}>
-          에이전트
+          {t('panel.agent')}
         </button>
-        <button className="panel__close" onClick={closePanel} title="닫기 (Esc)">
+        <button className="panel__close" onClick={closePanel} title={t('panel.close')}>
           ✕
         </button>
       </nav>

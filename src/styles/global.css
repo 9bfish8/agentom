@@ -263,3 +263,27 @@ body {
 .toolbar .toolbar__actions {
   margin-right: 42px;
 }
+
+/* 언어 전환 — 오른쪽 끝의 접기 버튼과 겹치지 않게 비켜 둔다 */
+.toolbar__lang {
+  display: flex;
+  margin-right: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.toolbar__lang button {
+  padding: 3px 9px;
+  border: 0;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.toolbar__lang button.is-on {
+  background: rgba(63, 157, 255, 0.18);
+  color: #cfe3ff;
+}

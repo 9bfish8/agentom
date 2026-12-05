@@ -3,6 +3,7 @@ import { rootAgent, runTotals, type RunState } from '../../entities/run'
 import { arrangeTurns, runStateOf, useRunStore, type Turn } from '../../stores/runStore'
 import { isLiveBackend } from '../../transport'
 import { useViewStore } from '../../stores/viewStore'
+import { tr, useLang, useT } from '../../i18n'
 
 /**
  * 대화 뷰 — 턴이 쌓인다.
@@ -13,10 +14,12 @@ import { useViewStore } from '../../stores/viewStore'
  * 활성 턴만 펼쳐 보여주고 나머지는 접는다 — 안 그러면 패널이 답변으로 가득 찬다.
  */
 export function ResultView({ expanded = false }: { expanded?: boolean }) {
+  const t = useT()
   const turns = useRunStore((s) => s.turns)
   const activeId = useRunStore((s) => s.activeId)
   const selectTurn = useRunStore((s) => s.selectTurn)
   const submitting = useRunStore((s) => s.submitting)
+  const live = useRunStore((s) => s.live)
   const setResultExpanded = useViewStore((s) => s.setResultExpanded)
 
   // 펼침은 여기서 관리한다. 카드를 누르면 접히고 펼쳐질 뿐,
@@ -45,7 +48,7 @@ export function ResultView({ expanded = false }: { expanded?: boolean }) {
     return (
       <div className="result">
         <p className="result__idle">
-          {submitting ? '실행을 시작하는 중…' : '아래 입력창에 요청을 입력하세요.'}
+          {submitting ? t('result.starting') : live ? t('result.liveIdle') : t('result.idle')}
         </p>
       </div>
     )
@@ -62,20 +65,20 @@ export function ResultView({ expanded = false }: { expanded?: boolean }) {
           <input
             type="search"
             value={query}
-            placeholder="질문·답변 검색"
+            placeholder={t('result.search')}
             onChange={(e) => setQuery(e.target.value)}
           />
           {query.trim() && (
             <span className="result__hits">
-              {list.length}건
-              <button onClick={() => setQuery('')}>지우기</button>
+              {t('result.count', { n: list.length })}
+              <button onClick={() => setQuery('')}>{t('result.clear')}</button>
             </span>
           )}
         </div>
       )}
 
       {list.length === 0 && (
-        <p className="result__idle">"{query}" 와 맞는 대화가 없습니다.</p>
+        <p className="result__idle">{t('result.noMatch', { q: query })}</p>
       )}
 
       {list.map(({ turn, number, depth }) => (
@@ -119,6 +122,7 @@ function TurnCard({
   onSelect: () => void
   onExpand: () => void
 }) {
+  const t = useT()
   const run = runStateOf(turn)
   const root = rootAgent(run)
   const done = root?.status === 'done' || root?.status === 'error'
@@ -145,11 +149,11 @@ function TurnCard({
           </time>
         )}
         {!expanded && !active && (
-          <button className="turn__goto" onClick={onSelect} title="이 대화를 캔버스에서 보기">
-            보기
+          <button className="turn__goto" onClick={onSelect} title={t('result.gotoTitle')}>
+            {t('result.goto')}
           </button>
         )}
-        {!expanded && active && <span className="turn__here">보는 중</span>}
+        {!expanded && active && <span className="turn__here">{t('result.viewing')}</span>}
       </div>
 
       {open && <TurnId id={turn.id} />}
@@ -157,30 +161,30 @@ function TurnCard({
       {/* 접힌 턴은 한 줄 요약만. 펼치면 패널이 답변으로 가득 찬다. */}
       {!open ? (
         <p className="turn__folded" onClick={onToggle}>
-          {done ? summarize(root?.result) : '진행 중…'}
+          {done ? summarize(root?.result) : t('result.inProgress')}
         </p>
       ) : (
         <>
           {done && root ? (
             <div className={`answer${failed ? ' answer--error' : ''}`}>
               <header className="answer__head">
-                <span className="answer__badge">{failed ? '부분 실패' : '완료'}</span>
-                <h3>답변</h3>
+                <span className="answer__badge">{failed ? t('result.partial') : t('result.complete')}</span>
+                <h3>{t('result.answer')}</h3>
                 <button
                   className="answer__copy"
                   onClick={() => void navigator.clipboard.writeText(root.result ?? '')}
                 >
-                  복사
+                  {t('result.copy')}
                 </button>
               </header>
               {turn.resultSummary && (
                 <p className="answer__digest">
-                  <span className="answer__digest-key">요약</span>
+                  <span className="answer__digest-key">{t('result.digest')}</span>
                   {turn.resultSummary}
                 </p>
               )}
               <p className={`answer__text${expanded ? ' answer__text--lg' : ''}`}>
-                {root.result ?? '결과 없음'}
+                {root.result ?? t('result.none')}
               </p>
             </div>
           ) : (
@@ -191,7 +195,7 @@ function TurnCard({
 
           {!expanded && done && (
             <button className="result__expand" onClick={onExpand}>
-              크게 보기 ⤢
+              {t('result.expand')}
             </button>
           )}
         </>
@@ -205,12 +209,13 @@ function TurnCard({
  * API를 직접 찔러볼 때 필요하다. 클릭하면 복사된다.
  */
 function TurnId({ id }: { id: string }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
 
   return (
     <button
       className={`turn__id${copied ? ' is-copied' : ''}`}
-      title={`${id}\n(클릭하면 복사)`}
+      title={`${id}\n${t('result.copyId')}`}
       onClick={(e) => {
         e.stopPropagation()
         void navigator.clipboard.writeText(id).then(() => {
@@ -221,37 +226,39 @@ function TurnId({ id }: { id: string }) {
     >
       <span className="turn__id-key">{isLiveBackend ? 'discussionId' : 'runId'}</span>
       <code>{id}</code>
-      <span className="turn__id-copy">{copied ? '복사됨' : '⧉'}</span>
+      <span className="turn__id-copy">{copied ? t('result.copied') : '⧉'}</span>
     </button>
   )
 }
 
 function Stats({ run }: { run: RunState }) {
+  const t = useT()
   const totals = runTotals(run)
   if (totals.agents === 0) return null
 
   return (
     <dl className="result__stats">
-      <Stat label="경과" value={`${totals.elapsed.toFixed(1)}s`} />
-      <Stat label="에이전트" value={String(totals.agents)} />
+      <Stat label={t('result.elapsed')} value={`${totals.elapsed.toFixed(1)}s`} />
+      <Stat label={t('result.agents')} value={String(totals.agents)} />
       <Stat
-        label="도구"
+        label={t('result.tools')}
         value={
           totals.failedCalls > 0
-            ? `${totals.toolCalls} (실패 ${totals.failedCalls})`
+            ? t('result.toolsFailed', { n: totals.toolCalls, f: totals.failedCalls })
             : String(totals.toolCalls)
         }
         warn={totals.failedCalls > 0}
       />
-      <Stat label="토큰" value={totals.tokens > 0 ? totals.tokens.toLocaleString() : '—'} />
+      <Stat label={t('result.tokens')} value={totals.tokens > 0 ? totals.tokens.toLocaleString() : '—'} />
     </dl>
   )
 }
 
 function Progress({ run, conn }: { run: RunState; conn: string }) {
-  if (conn === 'connecting') return <p className="result__idle">실행을 시작하는 중…</p>
+  const t = useT()
+  if (conn === 'connecting') return <p className="result__idle">{t('result.starting')}</p>
   if (run.agentOrder.length === 0) {
-    return <p className="result__idle">아직 실행된 에이전트가 없습니다.</p>
+    return <p className="result__idle">{t('result.noAgents')}</p>
   }
 
   const active = run.agentOrder
@@ -260,9 +267,9 @@ function Progress({ run, conn }: { run: RunState; conn: string }) {
 
   return (
     <section className="progress">
-      <h3>진행 중</h3>
+      <h3>{t('result.progress')}</h3>
       {active.length === 0 ? (
-        <p className="result__idle">하위 작업은 끝났고 최종 정리를 기다리는 중입니다.</p>
+        <p className="result__idle">{t('result.wrapping')}</p>
       ) : (
         <ul>
           {active.map((agent) => (
@@ -272,7 +279,7 @@ function Progress({ run, conn }: { run: RunState; conn: string }) {
               <span>
                 {agent.calls.find((c) => c.status === 'running')?.toolName ??
                   agent.thought ??
-                  '작업 중'}
+                  t('result.working')}
               </span>
             </li>
           ))}
@@ -315,14 +322,15 @@ function formatTime(ms: number): string {
     d.getMonth() === today.getMonth() &&
     d.getDate() === today.getDate()
 
-  const time = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+  const locale = useLang.getState().lang === 'ko' ? 'ko-KR' : 'en-US'
+  const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   if (sameDay) return time
-  return `${d.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })} ${time}`
+  return `${d.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' })} ${time}`
 }
 
 /** 접힌 턴에 보여줄 한 줄. 목업 머리말은 떼고 본문 첫 줄만. */
 function summarize(result?: string): string {
-  if (!result) return '결과 없음'
+  if (!result) return tr('result.none')
   const line = result
     .split('\n')
     .map((l) => l.trim())
