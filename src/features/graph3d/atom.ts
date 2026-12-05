@@ -40,7 +40,16 @@ export interface AtomNode {
   position: Vec3
   /** 0 = 안쪽 오비탈, 1 = 바깥 오비탈 */
   shell: 0 | 1
+  /**
+   * Whether the label is drawn. Agents always; tools only while running,
+   * when they failed, or among the latest few finished ones. Dozens of tool
+   * labels on one shell pile up into an unreadable smear.
+   */
+  labeled: boolean
 }
+
+/** Finished tool calls that keep their label, newest first */
+export const RECENT_TOOL_LABELS = 5
 
 export interface Link {
   id: string
@@ -129,6 +138,7 @@ export function buildAtom(run: RunState, question = ''): AtomModel {
       label: agent.label,
       statusClass: `status-${agent.status}`,
       status: agent.status,
+      labeled: true,
       role: agent.role,
       position: p,
       shell: 0,
@@ -138,6 +148,7 @@ export function buildAtom(run: RunState, question = ''): AtomModel {
 
   // 도구는 자기 에이전트와 같은 방향의 바깥 껍질에 — 결합선이 방사로 이어진다
   const usedOuter = new Set<number>()
+  const finished: { id: string; at: number; ok: boolean }[] = []
 
   for (const agent of agents) {
     const anchor = position.get(agent.id) ?? ORIGIN
@@ -162,10 +173,21 @@ export function buildAtom(run: RunState, question = ''): AtomModel {
         status: call.status,
         position: p,
         shell: 1,
+        labeled: call.status !== 'ok',
       })
+      finished.push({ id, at: call.finishedAt ?? call.startedAt, ok: call.status === 'ok' })
       links.push({ id: `link-${id}`, from: anchor, to: p, kind: 'tool', status: call.status, toolKind: described.kind })
     })
   }
+
+  const recent = new Set(
+    finished
+      .filter((f) => f.ok)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, RECENT_TOOL_LABELS)
+      .map((f) => f.id),
+  )
+  for (const node of nodes) if (recent.has(node.id)) node.labeled = true
 
   const pulses: Pulse[] = Object.values(run.links)
     .map((link) => ({

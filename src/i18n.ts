@@ -51,13 +51,6 @@ const ko = {
   'duration.min': (v) => `${v.m}분 ${v.s}초`,
   'duration.sec': (v) => `${v.s}초`,
 
-  // recorder
-  'rec.start': '● 녹화',
-  'rec.stop': (v) => `■ 정지 ${v.clock}`,
-  'rec.startTitle': '이 화면을 영상으로 녹화합니다',
-  'rec.stopTitle': '녹화를 멈추고 영상 파일로 저장합니다',
-  'rec.canvasOnly': '라벨 없이 원자만 녹화됩니다',
-
   // bottom bar (live / replay / sample)
   'bar.sample': '예시 세션을 반복 재생하고 있어요. 내 Claude Code 세션을 보려면',
   'bar.sampleThen': '후',
@@ -187,11 +180,6 @@ const en: Record<MessageKey, Entry> = {
   'duration.min': (v) => `${v.m}m ${v.s}s`,
   'duration.sec': (v) => `${v.s}s`,
 
-  'rec.start': '● Record',
-  'rec.stop': (v) => `■ Stop ${v.clock}`,
-  'rec.startTitle': 'Record this view as a video',
-  'rec.stopTitle': 'Stop and save the video',
-  'rec.canvasOnly': 'Recording the atoms only, without labels',
 
   'bar.sample': 'Playing a sample session on repeat. To watch your own Claude Code session, run',
   'bar.sampleThen': 'then',

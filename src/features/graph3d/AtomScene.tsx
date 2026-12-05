@@ -7,7 +7,6 @@ import { runStateOf, useRunStore, type Turn } from '../../stores/runStore'
 import { useViewStore } from '../../stores/viewStore'
 import type { ToolKind } from '../../entities/toolLabel'
 import { useT } from '../../i18n'
-import { Recorder } from './Recorder'
 import { TurnHud } from './TurnHud'
 import {
   buildAtom,
@@ -184,7 +183,6 @@ export function AtomScene() {
         <button className={spin ? 'is-on' : undefined} onClick={() => setSpin((v) => !v)}>
           {t('hud.spin')} {spin ? 'ON' : 'OFF'}
         </button>
-        <Recorder />
       </div>
     </div>
   )
@@ -747,15 +745,18 @@ function NodeOrb({
         />
       </mesh>
 
-      <Html position={[r * 2.2, r * 1.4, 0]} distanceFactor={9} zIndexRange={[9, 0]}>
-        <div
-          className={`orb__label ${node.statusClass} orb--${node.kind}-label`}
-          style={isAgent ? undefined : ({ '--accent': color } as React.CSSProperties)}
-        >
-          <b>{node.label}</b>
-          {isAgent && <span>{node.status}</span>}
-        </div>
-      </Html>
+      {/* 끝난 도구는 최근 몇 개만 라벨을 단다 — 다 달면 서로 겹쳐 하나도 안 읽힌다 */}
+      {(node.labeled || selected) && (
+        <Html position={[r * 2.2, r * 1.4, 0]} distanceFactor={9} zIndexRange={[9, 0]}>
+          <div
+            className={`orb__label ${node.statusClass} orb--${node.kind}-label`}
+            style={isAgent ? undefined : ({ '--accent': color } as React.CSSProperties)}
+          >
+            <b>{node.label}</b>
+            {isAgent && <span>{node.status}</span>}
+          </div>
+        </Html>
+      )}
     </group>
   )
 }

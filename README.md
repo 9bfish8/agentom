@@ -35,7 +35,6 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 
 - **What each tool did, not just its name.** `Edit · Button.tsx`, `Bash · npm test`, `WebFetch · developer.mozilla.org`. Orbs are colored by kind (read, edit, run, search, web, delegate), and a failed call blinks red.
 - **A result card for every turn.** Files changed, reads, commands, searches, subagents, failures and time taken. It counts up live while Claude works and flashes when the turn ends.
-- **Record it.** The ● 녹화 button saves the canvas, labels included, as an MP4 (WebM where the browser can't do MP4), ready to post. Chrome crops it to the canvas.
 
 ## Ask from the viewer
 
@@ -112,7 +111,7 @@ Anything that can emit these six events can be drawn. Claude Code hook inputs ar
 
 1. Viewer, demo mode
 2. Live view of your Claude Code session through hooks
-3. Tool labels, result cards, recording, and replay of past sessions
+3. Tool labels, result cards, and replay of past sessions
 4. npm package and a demo site (this version)
 5. Local debate mode on your own Claude Code
 6. Adapters for other agent SDKs, and a React component (`<AtomView />`)
