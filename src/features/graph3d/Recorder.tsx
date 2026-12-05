@@ -29,7 +29,7 @@ async function captureArea(area: HTMLElement): Promise<{ stream: MediaStream; fu
   const md = navigator.mediaDevices
   if (md?.getDisplayMedia) {
     const stream = await md.getDisplayMedia({
-      video: { frameRate: 30, displaySurface: 'browser' },
+      video: { frameRate: { ideal: 30, max: 30 }, displaySurface: 'browser' },
       audio: false,
       // Chrome: offer this tab first, and let it be picked
       preferCurrentTab: true,
@@ -51,6 +51,16 @@ async function captureArea(area: HTMLElement): Promise<{ stream: MediaStream; fu
   const canvas = area.querySelector('canvas')
   if (!canvas) throw new Error('No canvas to record.')
   return { stream: canvas.captureStream(30), full: false }
+}
+
+/**
+ * Bitrate from the captured size. A fixed 8 Mbps was too little for a
+ * Retina-sized tab: the glow and the small label text broke into blocks.
+ */
+function bitrateFor(stream: MediaStream): number {
+  const { width = 1920, height = 1080, frameRate = 30 } = stream.getVideoTracks()[0]?.getSettings() ?? {}
+  const bits = width * height * frameRate * 0.15
+  return Math.round(Math.min(40_000_000, Math.max(12_000_000, bits)))
 }
 
 function fileStamp(): string {
@@ -91,8 +101,11 @@ export function Recorder() {
     }
 
     const { stream, full } = captured
+    // 'detail' keeps text sharp: under load the encoder drops frames instead of resolution
+    const [track] = stream.getVideoTracks()
+    if (track && 'contentHint' in track) track.contentHint = 'detail'
     const chunks: Blob[] = []
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 })
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrateFor(stream) })
     rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
     rec.onstop = () => {
       stream.getTracks().forEach((t) => t.stop())
