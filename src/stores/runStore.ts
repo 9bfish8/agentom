@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
-import { useLang } from '../i18n'
+import { tr, useLang } from '../i18n'
 import {
   connectLive,
   playRecording,
@@ -15,6 +15,7 @@ import {
   type PromptRunState,
   type Recording,
 } from '../transport/live'
+import { demoTurn, playTurn } from '../transport/demoAsk'
 import {
   createDriver,
   createRun,
@@ -106,6 +107,8 @@ interface RunStore {
 
 let driver: RunDriver | null = null
 let stopLive: (() => void) | null = null
+let stopDemo: (() => void) | null = null
+let demoStarted = false
 
 const newThreadId = () => `thread-${Date.now().toString(36)}`
 
@@ -138,7 +141,29 @@ export const useRunStore = create<RunStore>()(
       async askClaude(prompt, followUp) {
         const config = get().promptConfig
         const text = prompt.trim()
-        if (!config || !text) return false
+        if (!text) return false
+        if (get().liveMode === 'sample') {
+          // 데모 사이트: 서버도 Claude도 없다. 미리 짠 장면을 브라우저에서 튼다.
+          stopDemo?.()
+          if (!demoStarted) {
+            // 처음 물으면 반복 재생하던 예시 세션을 멈추고 비운다
+            demoStarted = true
+            stopLive?.()
+            stopLive = null
+            applyLive(set, { kind: 'reset' })
+          }
+          set({ promptState: 'running', promptError: undefined })
+          stopDemo = playTurn(
+            demoTurn(text, followUp),
+            (msg) => applyLive(set, msg),
+            () => {
+              stopDemo = null
+              set({ promptState: 'done' })
+            },
+          )
+          return true
+        }
+        if (!config) return false
         set({ promptState: 'running', promptError: undefined })
         const error = await sendPrompt(config, text, followUp)
         if (error) set({ promptState: 'error', promptError: error })
@@ -146,6 +171,14 @@ export const useRunStore = create<RunStore>()(
       },
 
       stopClaude() {
+        if (stopDemo) {
+          stopDemo()
+          stopDemo = null
+          const turn = activeTurn(get())
+          if (turn) patch(set, turn.id, { conn: 'error' })
+          set({ promptState: 'error', promptError: tr('ask.stopped') })
+          return
+        }
         const config = get().promptConfig
         if (config) void stopPrompt(config)
       },

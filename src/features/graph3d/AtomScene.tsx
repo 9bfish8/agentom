@@ -247,7 +247,7 @@ function buildMolecule(turns: Turn[]): Molecule {
     }))
 
   const radius = atoms.reduce(
-    (max, a) => Math.max(max, Math.hypot(a.origin.x, a.origin.z) + a.atom.extent),
+    (max, a) => Math.max(max, Math.hypot(a.origin.x, a.origin.y, a.origin.z) + a.atom.extent),
     260,
   )
 

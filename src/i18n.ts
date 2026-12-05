@@ -74,6 +74,10 @@ const ko = {
   'ask.permBash': '명령 실행 허용',
   'ask.permHint': '권한은 agentom을 켤 때 --allow-edits, --allow-bash로 바꿀 수 있어요.',
   'ask.noHooks': '질문은 보냈는데 원자가 안 생기면 npx agentom-3d init으로 hooks를 설치해 주세요.',
+  'ask.stopped': '멈췄어요.',
+  'ask.demoPerm': 'DEMO',
+  'ask.demoNote': '데모예요. 실제 Claude는 돌지 않고, 미리 짜 둔 장면을 이 브라우저에서 재생해요. 내 Claude Code로 보려면',
+  'ask.demoExamples': '예시',
 
   // empty canvas
   'empty.liveTitle': 'Claude Code를 기다리는 중',
@@ -203,6 +207,10 @@ const en: Record<MessageKey, Entry> = {
   'ask.permBash': 'Can run commands',
   'ask.permHint': 'Start agentom with --allow-edits or --allow-bash to allow more.',
   'ask.noHooks': 'If no atom appears after you send, install the hooks with npx agentom-3d init.',
+  'ask.stopped': 'Stopped.',
+  'ask.demoPerm': 'DEMO',
+  'ask.demoNote': 'This is a demo. No real Claude runs: a scene written in advance plays in your browser. To watch your own Claude Code, run',
+  'ask.demoExamples': 'Try',
 
   'empty.liveTitle': 'Waiting for Claude Code',
   'empty.live1': 'Send a prompt in Claude Code: it becomes the nucleus,',

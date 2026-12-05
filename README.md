@@ -9,7 +9,7 @@
 
 ![A Claude Code session in agentom: the first prompt's atom, with Explore and code-reviewer subagents, bonded to a follow-up prompt](docs/live.jpg)
 
-**[Try the demo →](https://9bfish8.github.io/agentom/)** It plays a sample Claude Code session in your browser. Nothing to install.
+**[Try the demo →](https://9bfish8.github.io/agentom/)** It plays a sample Claude Code session in your browser, and you can send prompts, follow-ups and new sessions to see how it works. Nothing to install, and no real Claude runs there: each prompt plays a scene written in advance.
 
 ## Watch your Claude Code session
 
@@ -76,7 +76,7 @@ This saves a session as a small recording that plays in the browser with no serv
 npm run dev      # http://localhost:5173
 ```
 
-Without the agentom server, the viewer plays `public/demo-session.json`. Add `?mock` to the URL for the older demo: type a prompt and it plays a made-up discussion like a live stream.
+Without the agentom server, the viewer plays `public/demo-session.json` on a loop, and the prompt box plays scripted scenes (`src/transport/demoAsk.ts`) instead of calling Claude. Add `?mock` to the URL for the older demo: type a prompt and it plays a made-up discussion like a live stream.
 
 ## Build from source
 
