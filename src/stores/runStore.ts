@@ -49,6 +49,8 @@ export interface Turn {
   createdAt: number
   conn: ConnState
   error?: string
+  /** 라이브: 이 턴이 속한 Claude Code 세션. 이어서 물을 때 이 세션을 잇는다. */
+  sessionId?: string
   /** LLM이 줄인 한 줄 제목. 원자 라벨과 목록에 쓴다. */
   titleSummary?: string
   /** LLM이 줄인 결론 요약. 원문 위에 먼저 보여준다. */
@@ -82,6 +84,8 @@ interface RunStore {
   /** 화면에서 보낸 질문의 상태 */
   promptState: PromptRunState | 'idle'
   promptError?: string
+  /** 화면에서 한 번이라도 질문했는지. 그 뒤로 "이어서 질문 / 새 세션"을 고를 수 있다. */
+  asked: boolean
 
   submit: (prompt: string, options?: { newTopic?: boolean }) => Promise<void>
   /** Claude Code 세션을 실시간으로 받기 시작한다 */
@@ -126,6 +130,7 @@ export const useRunStore = create<RunStore>()(
       liveMode: 'live',
       promptConfig: null,
       promptState: 'idle',
+      asked: false,
 
       startLive(mode = 'live', prompt = null) {
         driver?.stop()
@@ -153,8 +158,11 @@ export const useRunStore = create<RunStore>()(
             applyLive(set, { kind: 'reset' })
           }
           set({ promptState: 'running', promptError: undefined })
+          // 이어서 물으면 지금 골라 둔 원자에서 갈라진다 (클릭해서 고른 원자)
+          const parent = followUp ? activeTurn(get()) : undefined
+          set({ asked: true })
           stopDemo = playTurn(
-            demoTurn(text, followUp),
+            demoTurn(text, parent ? { runId: parent.id, sessionId: parent.sessionId ?? '' } : null),
             (msg) => applyLive(set, msg),
             () => {
               stopDemo = null
@@ -164,8 +172,9 @@ export const useRunStore = create<RunStore>()(
           return true
         }
         if (!config) return false
-        set({ promptState: 'running', promptError: undefined })
-        const error = await sendPrompt(config, text, followUp)
+        set({ promptState: 'running', promptError: undefined, asked: true })
+        // 이어서 물으면 골라 둔 원자의 세션을 잇는다
+        const error = await sendPrompt(config, text, followUp, followUp ? activeTurn(get())?.sessionId : undefined)
         if (error) set({ promptState: 'error', promptError: error })
         return !error
       },
@@ -398,6 +407,7 @@ function applyLive(set: SetFn, msg: LiveMessage) {
           events: [],
           createdAt: msg.createdAt,
           conn: 'streaming',
+          sessionId: msg.sessionId,
         }
         return { turns: [...s.turns, turn], activeId: msg.runId, cursor: null }
       })

@@ -150,7 +150,9 @@ export function startServer({ port, distDir, onReady, mode = 'live', onFirstView
         const text = typeof body?.prompt === 'string' ? body.prompt.trim() : ''
         if (!text) return json(400, { error: 'Empty prompt.' })
         if (text.length > MAX_PROMPT) return json(413, { error: `Prompts are limited to ${MAX_PROMPT} characters.` })
-        if (!runner.run(text, { followUp: body.followUp === true })) return json(409, { error: 'Claude is still working on the last prompt.' })
+        // only a session id (uuid-like), never something claude could read as a flag
+        const resume = typeof body.sessionId === 'string' && /^[0-9a-f][0-9a-f-]{7,63}$/i.test(body.sessionId) ? body.sessionId : undefined
+        if (!runner.run(text, { followUp: body.followUp === true, resume })) return json(409, { error: 'Claude is still working on the last prompt.' })
         json(202, {})
       })
       return

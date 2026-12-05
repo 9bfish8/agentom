@@ -71,12 +71,13 @@ export async function sendPrompt(
   config: PromptConfig,
   prompt: string,
   followUp: boolean,
+  sessionId?: string,
 ): Promise<string | null> {
   try {
     const res = await fetch('/api/prompt', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Agentom-Token': config.token },
-      body: JSON.stringify({ prompt, followUp }),
+      body: JSON.stringify({ prompt, followUp, sessionId }),
     })
     if (res.ok) return null
     const data = (await res.json().catch(() => ({}))) as { error?: string }

@@ -94,26 +94,19 @@ export const DEMO_EXAMPLES = {
   ],
 }
 
-let session = ''
-let turnInSession = 0
-let lastRunId: string | null = null
-
-const newSession = () => {
-  session = `demo-${Math.random().toString(16).slice(2, 10)}`
-  turnInSession = 0
-  lastRunId = null
-}
+let count = 0
 
 /**
  * The messages one demo prompt plays, with when (ms from now) each one
- * arrives. A follow-up continues the last session and bonds to its turn.
+ * arrives. A follow-up bonds to `parent`, the atom picked in the viewer.
  */
-export function demoTurn(prompt: string, followUp: boolean): { at: number; msg: LiveMessage }[] {
-  if (!followUp || !session) newSession()
-  turnInSession += 1
-  const runId = `${session}-${turnInSession}`
-  const parentRunId = followUp ? lastRunId : null
-  lastRunId = runId
+export function demoTurn(
+  prompt: string,
+  parent: { runId: string; sessionId: string } | null,
+): { at: number; msg: LiveMessage }[] {
+  const session = parent?.sessionId || `demo-${Math.random().toString(16).slice(2, 10)}`
+  const runId = `${session}-${++count}`
+  const parentRunId = parent?.runId ?? null
 
   const scene = SCENES.find((s) => s.match.test(prompt)) ?? SCENES[SCENES.length - 1]
   const out: { at: number; msg: LiveMessage }[] = []

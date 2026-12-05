@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLang, useT } from '../../i18n'
 import { useRunStore } from '../../stores/runStore'
+import { useViewStore } from '../../stores/viewStore'
 import { DEMO_EXAMPLES } from '../../transport/demoAsk'
 
 /**
@@ -27,8 +28,11 @@ export function AskBar({ demo = false }: { demo?: boolean }) {
 
   const [text, setText] = useState('')
   // 한 번 보낸 뒤에는 같은 세션으로 이어 묻는 게 기본
-  const [sent, setSent] = useState(false)
-  const [followUp, setFollowUp] = useState(true)
+  const sent = useRunStore((s) => s.asked)
+  // 이어서 질문은 지금 골라 둔(클릭한) 원자에 붙는다. 3D 화면도 그 원자를 표시한다.
+  const followUp = useViewStore((s) => s.composeMode === 'follow')
+  const setComposeMode = useViewStore((s) => s.setComposeMode)
+  const setFollowUp = (on: boolean) => setComposeMode(on ? 'follow' : 'new')
   const areaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -51,7 +55,6 @@ export function AskBar({ demo = false }: { demo?: boolean }) {
     const ok = await askClaude(text, follow)
     if (!ok) return
     setText('')
-    setSent(true)
     if (areaRef.current) areaRef.current.style.height = 'auto'
   }
 

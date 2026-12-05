@@ -61,14 +61,16 @@ export function createRunner({ cwd, bin = process.env.AGENTOM_CLAUDE_BIN || 'cla
 
   /**
    * Start one prompt. Returns false while another one is still running.
-   * @param {string} prompt @param {{ followUp?: boolean }} [opts]
+   * A follow-up resumes `resume` (the session of the atom picked in the
+   * viewer) or else the session of the last prompt.
+   * @param {string} prompt @param {{ followUp?: boolean, resume?: string }} [opts]
    */
-  const run = (prompt, { followUp = false } = {}) => {
+  const run = (prompt, { followUp = false, resume } = {}) => {
     if (busy) return false
     busy = true
     onState?.({ state: 'running' })
 
-    const args = buildArgs({ resume: followUp ? sessionId : undefined, allowEdits, allowBash })
+    const args = buildArgs({ resume: followUp ? (resume ?? sessionId) : undefined, allowEdits, allowBash })
     let out = ''
     let err = ''
     let finished = false
