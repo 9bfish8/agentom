@@ -16,7 +16,7 @@ export function LiveBar() {
         <div className="prompt__inner">
           <p className="prompt__mock">
             <strong>▶ SAMPLE</strong> · 예시 세션을 반복 재생하고 있어요. 내 Claude Code 세션을 보려면{' '}
-            <code>npx agentom init</code> 후 <code>npx agentom</code> ·{' '}
+            <code>npx agentom-3d init</code> 후 <code>npx agentom-3d</code> ·{' '}
             <a href="https://github.com/9bfish8/agentom" target="_blank" rel="noreferrer">
               GitHub
             </a>
@@ -27,7 +27,7 @@ export function LiveBar() {
   }
 
   const status = !connected
-    ? 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom이 켜져 있는지 확인해 주세요.'
+    ? 'agentom 서버와 연결이 끊겼습니다. 터미널에서 npx agentom-3d가 켜져 있는지 확인해 주세요.'
     : turnCount === 0
       ? replay
         ? '지난 세션 재생을 준비하는 중입니다.'
