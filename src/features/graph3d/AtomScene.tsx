@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { runStateOf, useRunStore, type Turn } from '../../stores/runStore'
 import { useViewStore } from '../../stores/viewStore'
+import type { ToolKind } from '../../entities/toolLabel'
+import { Recorder } from './Recorder'
+import { TurnHud } from './TurnHud'
 import {
   buildAtom,
   icosphere,
@@ -48,6 +51,33 @@ const COLOR: Record<string, string> = {
 }
 
 const colorOf = (status: string) => COLOR[status] ?? '#8ea6cc'
+
+/**
+ * Tool orbs take the color of the work they do, so a glance tells reading
+ * from changing from running. A failure still overrides it with red.
+ */
+const KIND_COLOR: Record<ToolKind, string> = {
+  read: '#45dcff',
+  edit: '#5dffa8',
+  run: '#c08bff',
+  search: '#7fa8ff',
+  web: '#ff8fd0',
+  agent: '#ffd35c',
+  other: '#9fb4d6',
+}
+
+const LEGEND: [ToolKind | 'error', string][] = [
+  ['read', '읽기'],
+  ['edit', '수정'],
+  ['run', '실행'],
+  ['search', '검색'],
+  ['web', '웹'],
+  ['agent', '위임'],
+  ['error', '실패'],
+]
+
+const toolColor = (status: string, kind?: ToolKind) =>
+  status === 'error' ? COLOR.error : kind ? KIND_COLOR[kind] : colorOf(status)
 /** 격자 자체의 색 — 노드보다 어두워야 노드가 읽힌다 */
 const LATTICE = '#2f7fd0'
 /**
@@ -73,7 +103,9 @@ export function AtomScene() {
   const atomPositions = useViewStore((s) => s.atomPositions)
   const composeMode = useViewStore((s) => s.composeMode)
   // 이어서 물으면 지금 보고 있는 턴에 붙는다. 그 원자를 표시해 준다.
-  const targetId = composeMode === 'follow' ? activeId : null
+  // 라이브·재생에선 질문이 Claude Code에서 오므로 겨냥 표시가 의미 없다
+  const live = useRunStore((s) => s.live)
+  const targetId = !live && composeMode === 'follow' ? activeId : null
 
   // 손으로 옮긴 자리가 있으면 그걸 쓴다
   const originOf = (id: string, base: Vec3): [number, number, number] =>
@@ -144,11 +176,20 @@ export function AtomScene() {
       </Canvas>
 
       <div className="atom3d__scan" />
+      <TurnHud />
+      <div className="atom3d__legend" aria-label="도구 색 구분">
+        {LEGEND.map(([kind, text]) => (
+          <span key={kind} style={{ '--accent': kind === 'error' ? COLOR.error : KIND_COLOR[kind] } as React.CSSProperties}>
+            {text}
+          </span>
+        ))}
+      </div>
       <div className="atom3d__hud">
-        <span>드래그: 회전 · 휠: 확대 · 클릭: 선택 · 원자를 끌면 자리 이동</span>
+        <span className="atom3d__hint">드래그: 회전 · 휠: 확대 · 클릭: 선택 · 원자를 끌면 자리 이동</span>
         <button className={spin ? 'is-on' : undefined} onClick={() => setSpin((v) => !v)}>
           자동 회전 {spin ? 'ON' : 'OFF'}
         </button>
+        <Recorder />
       </div>
     </div>
   )
@@ -627,12 +668,22 @@ function NodeOrb({
 }) {
   const isAgent = node.kind === 'agent'
   const busy = node.status === 'running' || node.status === 'thinking' || node.status === 'calling'
-  const color = colorOf(String(node.status))
+  const failed = node.status === 'error'
+  const color = isAgent ? colorOf(String(node.status)) : toolColor(String(node.status), node.toolKind)
   const r = (isAgent ? 15 : 9) * SCALE
   const core = useRef<THREE.MeshStandardMaterial>(null)
   const base = selected ? 8 : isAgent ? 4.5 : 3
 
+  const halo = useRef<THREE.Mesh>(null)
+
   useFrame(({ clock }) => {
+    if (failed) {
+      // 실패는 놓치면 안 된다 — 빠르게 깜빡이고 후광이 부풀었다 줄어든다
+      const blink = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 7)
+      if (core.current) core.current.emissiveIntensity = base * (0.6 + 0.9 * blink)
+      if (halo.current) halo.current.scale.setScalar(1 + 0.45 * blink)
+      return
+    }
     if (!busy || !core.current) return
     // 자리는 그대로 두고 밝기만 숨쉰다
     core.current.emissiveIntensity = base * (0.76 + 0.32 * Math.sin(clock.elapsedTime * 3))
@@ -657,12 +708,12 @@ function NodeOrb({
         />
       </mesh>
 
-      <mesh>
+      <mesh ref={halo}>
         <sphereGeometry args={[r * 2.4, 20, 16]} />
         <meshBasicMaterial
           color={color}
           transparent
-          opacity={0.14}
+          opacity={failed ? 0.3 : 0.14}
           side={THREE.BackSide}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
@@ -671,7 +722,10 @@ function NodeOrb({
       </mesh>
 
       <Html position={[r * 2.2, r * 1.4, 0]} distanceFactor={9} zIndexRange={[9, 0]}>
-        <div className={`orb__label ${node.statusClass} orb--${node.kind}-label`}>
+        <div
+          className={`orb__label ${node.statusClass} orb--${node.kind}-label`}
+          style={isAgent ? undefined : ({ '--accent': color } as React.CSSProperties)}
+        >
           <b>{node.label}</b>
           {isAgent && <span>{node.status}</span>}
         </div>
@@ -690,7 +744,7 @@ function Bond({ link }: { link: Link }) {
   return (
     <Line
       points={points}
-      color={colorOf(link.status)}
+      color={link.kind === 'tool' ? toolColor(link.status, link.toolKind) : colorOf(link.status)}
       lineWidth={link.kind === 'agent' ? 1.1 : 0.8}
       transparent
       opacity={link.kind === 'agent' ? 0.32 : 0.18}

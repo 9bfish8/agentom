@@ -1,5 +1,6 @@
 import type { AgentEvent } from './event'
 import { emptyRun, type AgentState, type RunState } from './run'
+import { describeCall } from './toolLabel'
 
 /**
  * 순수 리듀서: 이벤트 배열 → 실행 상태.
@@ -56,7 +57,7 @@ export function reduceEvents(runId: string, events: AgentEvent[]): RunState {
           startedAt: ev.ts,
           status: 'running',
         })
-        agent.log.push({ ts: ev.ts, kind: ev.type, text: `${ev.toolName} 호출` })
+        agent.log.push({ ts: ev.ts, kind: ev.type, text: `${describeCall(ev.toolName, ev.input).label} 호출` })
         break
       }
 
