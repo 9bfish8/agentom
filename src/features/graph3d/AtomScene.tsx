@@ -7,7 +7,6 @@ import { runStateOf, useRunStore, type Turn } from '../../stores/runStore'
 import { useViewStore } from '../../stores/viewStore'
 import type { ToolKind } from '../../entities/toolLabel'
 import { useT } from '../../i18n'
-import { Recorder } from './Recorder'
 import { TurnHud } from './TurnHud'
 import {
   buildAtom,
@@ -184,7 +183,6 @@ export function AtomScene() {
         <button className={spin ? 'is-on' : undefined} onClick={() => setSpin((v) => !v)}>
           {t('hud.spin')} {spin ? 'ON' : 'OFF'}
         </button>
-        <Recorder />
       </div>
     </div>
   )

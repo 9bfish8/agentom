@@ -184,31 +184,6 @@
   box-shadow: 0 0 8px var(--accent);
 }
 
-/* ---------- 녹화 ---------- */
-
-.atom3d__hud button.recorder {
-  color: #ff8fa6;
-  border-color: rgba(255, 95, 128, 0.4);
-}
-
-.atom3d__hud button.recorder.is-recording {
-  color: #fff;
-  background: rgba(200, 30, 60, 0.75);
-  border-color: #ff5f80;
-  animation: rec-blink 1.2s ease-in-out infinite;
-}
-
-/* 녹화 중엔 조작 안내를 숨겨 영상이 깔끔하게 나오게 한다 */
-.atom3d:has(.recorder.is-recording) .atom3d__hint {
-  display: none;
-}
-
-@keyframes rec-blink {
-  50% {
-    box-shadow: 0 0 14px rgba(255, 95, 128, 0.7);
-  }
-}
-
 /* ---------- 턴 결과 카드 ---------- */
 
 .turnhud {
