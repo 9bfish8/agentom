@@ -34,14 +34,15 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const mode = await detectLive()
+      const info = await detectLive()
+      const mode = info?.mode
       // 서버가 없으면(데모 사이트) 함께 배포된 예시 세션을 튼다. ?mock이면 예전 데모(직접 질문)로.
       const mock = new URLSearchParams(window.location.search).has('mock')
       const recording = mode || mock ? null : await loadRecording(`${import.meta.env.BASE_URL}demo-session.json`)
       if (cancelled) return
       if (mode) {
         start()
-        startLive(mode)
+        startLive(mode, info.prompt)
       } else if (recording) {
         start()
         startRecording(recording)

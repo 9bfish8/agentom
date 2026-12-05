@@ -19,21 +19,75 @@ export type LiveMessage =
     }
   | { kind: 'event'; runId: string; event: AgentEvent }
   | { kind: 'done'; runId: string }
+  | { kind: 'prompt'; state: PromptRunState; error?: string }
+
+/** A prompt sent from the viewer (`npx agentom-3d --prompt`) */
+export type PromptRunState = 'running' | 'done' | 'error'
+
+/** What the server lets the viewer do. Only `--prompt` turns it on. */
+export interface PromptConfig {
+  token: string
+  allowEdits: boolean
+  allowBash: boolean
+}
+
+export interface LiveInfo {
+  mode: LiveMode
+  prompt: PromptConfig | null
+}
 
 /** live: `npx agentom` · replay: `agentom replay` · sample: a bundled recording, no server */
 export type LiveMode = 'live' | 'replay' | 'sample'
 
 /** `live` for `npx agentom`, `replay` for `npx agentom replay`, null on the demo site */
-export async function detectLive(): Promise<LiveMode | null> {
+export async function detectLive(): Promise<LiveInfo | null> {
   try {
     const res = await fetch('/api/agentom', { headers: { Accept: 'application/json' } })
     if (!res.ok) return null
-    const data = (await res.json()) as { live?: unknown; mode?: unknown }
+    const data = (await res.json()) as {
+      live?: unknown
+      mode?: unknown
+      prompt?: { enabled?: unknown; token?: unknown; allowEdits?: unknown; allowBash?: unknown }
+    }
     if (data.live !== true) return null
-    return data.mode === 'replay' ? 'replay' : 'live'
+    const p = data.prompt
+    return {
+      mode: data.mode === 'replay' ? 'replay' : 'live',
+      prompt:
+        p?.enabled === true && typeof p.token === 'string'
+          ? { token: p.token, allowEdits: p.allowEdits === true, allowBash: p.allowBash === true }
+          : null,
+    }
   } catch {
     return null
   }
+}
+
+/**
+ * Ask the agentom server to run `claude -p`. The turn then arrives like any
+ * other, through Claude Code's hooks. Returns an error message, or null.
+ */
+export async function sendPrompt(
+  config: PromptConfig,
+  prompt: string,
+  followUp: boolean,
+): Promise<string | null> {
+  try {
+    const res = await fetch('/api/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Agentom-Token': config.token },
+      body: JSON.stringify({ prompt, followUp }),
+    })
+    if (res.ok) return null
+    const data = (await res.json().catch(() => ({}))) as { error?: string }
+    return data.error ?? `HTTP ${res.status}`
+  } catch (e) {
+    return String(e)
+  }
+}
+
+export async function stopPrompt(config: PromptConfig): Promise<void> {
+  await fetch('/api/prompt/stop', { method: 'POST', headers: { 'X-Agentom-Token': config.token } }).catch(() => {})
 }
 
 /** Returns a function that closes the stream. EventSource reconnects on its own. */

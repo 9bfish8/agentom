@@ -37,6 +37,20 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 - **A result card for every turn.** Files changed, reads, commands, searches, subagents, failures and time taken. It counts up live while Claude works and flashes when the turn ends.
 - **Record it.** The ● 녹화 button saves the canvas, labels included, as an MP4 (WebM where the browser can't do MP4), ready to post. Chrome crops it to the canvas.
 
+## Ask from the viewer
+
+Start agentom with `--prompt` and the bar under the atom becomes a prompt box:
+
+```bash
+npx agentom-3d --prompt                  # Claude may only read (Read, Grep, Glob, web search...)
+npx agentom-3d --prompt --allow-edits    # ...and edit files
+npx agentom-3d --prompt --allow-bash     # ...and run shell commands
+```
+
+Each prompt runs `claude -p` in the folder you started agentom from, with your own Claude Code login. The turn comes back through the hooks like any other, so run `npx agentom-3d init` first. After the first prompt you can ask a follow-up in the same session (`--resume`) or start a new one, and stop a run from the viewer.
+
+Edits and shell commands are off unless you turn them on, and they are denied outright, even if your own settings allow them. The server only answers on 127.0.0.1 and `localhost`, and running a prompt needs a token that only the viewer page can read, so another website open in your browser cannot send prompts.
+
 ## Replay a past session
 
 No hooks needed. agentom reads the transcript Claude Code already keeps in `~/.claude/projects/`:
