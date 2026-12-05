@@ -1,5 +1,7 @@
 # agentom
 
+![agentom: watch Claude Code work as a live 3D atom. Every prompt an atom, follow-ups branch off.](docs/cover.png)
+
 **Your AI agents, in orbit.** agentom shows multi-agent work as a live 3D atom.
 
 - The question is the nucleus.
