@@ -98,7 +98,9 @@ export function AtomScene() {
   // 이어서 물으면 지금 보고 있는 턴에 붙는다. 그 원자를 표시해 준다.
   // 라이브·재생에선 질문이 Claude Code에서 오므로 겨냥 표시가 의미 없다
   const live = useRunStore((s) => s.live)
-  const targetId = !live && composeMode === 'follow' ? activeId : null
+  // 화면에서 질문할 수 있으면(데모, --prompt) 이어서 질문이 붙을 원자를 표시한다
+  const asked = useRunStore((s) => s.asked)
+  const targetId = (!live || asked) && composeMode === 'follow' ? activeId : null
 
   // 손으로 옮긴 자리가 있으면 그걸 쓴다
   const originOf = (id: string, base: Vec3): [number, number, number] =>
