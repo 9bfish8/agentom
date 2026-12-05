@@ -36,7 +36,7 @@ const port = Number(process.env.AGENTOM_PORT) || 4317
 if (command === 'init') {
   const file = install({ project })
   console.log(`agentom hooks added to ${file}`)
-  console.log('Restart Claude Code, then run `npx agentom` to open the viewer.')
+  console.log('Restart Claude Code, then run `npx agentom-3d` to open the viewer.')
 } else if (command === 'uninstall') {
   const file = uninstall({ project })
   console.log(`agentom hooks removed from ${file}`)

@@ -23,7 +23,7 @@ export function CanvasEmpty() {
           <br />
           서브에이전트와 도구 호출이 그 주위에 실시간으로 그려집니다.
           <br />
-          아무것도 안 나타나면 <code>npx agentom init</code> 후 Claude Code를 다시 시작해 주세요.
+          아무것도 안 나타나면 <code>npx agentom-3d init</code> 후 Claude Code를 다시 시작해 주세요.
         </p>
       </div>
     )
