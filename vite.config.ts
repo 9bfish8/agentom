@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
   const target = env.VITE_BACKEND_ORIGIN
 
   return {
+    // Relative paths: the same build is served by `npx agentom` at / and by GitHub Pages at /agentom/
+    base: './',
     plugins: [react()],
     server: target
       ? {

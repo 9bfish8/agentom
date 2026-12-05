@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { AgentEvent } from '../entities/event'
 import { reduceEvents } from '../entities/reduce'
 import { emptyRun, type RunState } from '../entities/run'
-import { connectLive, type LiveMessage, type LiveMode } from '../transport/live'
+import { connectLive, playRecording, type LiveMessage, type LiveMode, type Recording } from '../transport/live'
 import {
   createDriver,
   createRun,
@@ -69,6 +69,8 @@ interface RunStore {
   submit: (prompt: string, options?: { newTopic?: boolean }) => Promise<void>
   /** Claude Code 세션을 실시간으로 받기 시작한다 */
   startLive: (mode?: LiveMode) => void
+  /** 서버 없이 녹화된 세션을 반복 재생한다 (데모 사이트) */
+  startRecording: (rec: Recording) => void
   /** 새로고침 뒤, 아직 안 끝난 실행이나 비어 있는 턴을 다시 불러온다 */
   resume: () => void
   /** 질문 제목과 결론을 LLM으로 줄인다 (백엔드가 있을 때만) */
@@ -110,6 +112,14 @@ export const useRunStore = create<RunStore>()(
           (msg) => applyLive(set, msg),
           (liveConnected) => set({ liveConnected }),
         )
+      },
+
+      startRecording(rec) {
+        driver?.stop()
+        driver = null
+        stopLive?.()
+        set({ live: true, liveMode: 'sample', liveConnected: true })
+        stopLive = playRecording(rec, (msg) => applyLive(set, msg))
       },
 
       async submit(prompt, options) {
@@ -257,7 +267,8 @@ export const useRunStore = create<RunStore>()(
       partialize: (s) => ({
         threadId: s.threadId,
         // 너무 길어지면 localStorage 한도(약 5MB)에 걸린다
-        turns: s.turns.slice(-MAX_STORED_TURNS),
+        // 라이브·재생은 서버(또는 녹화본)가 매번 처음부터 다시 보내므로 저장하지 않는다
+        turns: s.live ? [] : s.turns.slice(-MAX_STORED_TURNS),
         activeId: s.activeId,
         speed: s.speed,
       }),

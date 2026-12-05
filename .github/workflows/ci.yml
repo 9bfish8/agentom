@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # npm Trusted Publishing (OIDC)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org/'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Check package contents
+        run: npm pack --dry-run
+
+      # Publishes when package.json has a version npm doesn't have yet.
+      # The very first version is published by hand (Trusted Publishing needs the package to exist).
+      - name: Publish new version to npm
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          npm install -g npm@^11.5.1
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if ! npm view "$NAME" version >/dev/null 2>&1; then
+            echo "$NAME is not on npm yet. Publish the first version by hand."
+          elif npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION is already published, skipping."
+          else
+            echo "Publishing $NAME@$VERSION"
+            npm publish --ignore-scripts
+          fi

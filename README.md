@@ -9,16 +9,13 @@
 
 ![A Claude Code session in agentom: the first prompt's atom, with Explore and code-reviewer subagents, bonded to a follow-up prompt](docs/live.jpg)
 
-> Status: early. Not on npm yet, so run it from a clone for now.
+**[Try the demo →](https://9bfish8.github.io/agentom/)** It plays a sample Claude Code session in your browser. Nothing to install.
 
 ## Watch your Claude Code session
 
 ```bash
-git clone https://github.com/9bfish8/agentom && cd agentom
-npm install && npm run build
-
-node cli/bin.mjs init     # adds agentom's hooks to ~/.claude/settings.json
-node cli/bin.mjs          # opens the viewer on http://127.0.0.1:4317
+npx agentom init     # adds agentom's hooks to ~/.claude/settings.json
+npx agentom          # opens the viewer on http://127.0.0.1:4317
 ```
 
 Restart Claude Code after `init`, then use it as usual. Each prompt becomes an atom, subagents join its orbits, and tool calls light up around them. A follow-up prompt bonds a new atom to the last one.
@@ -28,8 +25,7 @@ Restart Claude Code after `init`, then use it as usual. Each prompt becomes an a
 - **It stays out of the way.** The hooks run in the background (`async`), and if agentom is not running they do nothing.
 - `init --project` writes to `./.claude/settings.json` instead. `uninstall` takes the hooks out and leaves the rest of the file alone. A backup is saved next to the file each time.
 - Use another port with `AGENTOM_PORT` (set it for Claude Code too).
-
-Once agentom is on npm, the commands become `npx agentom init` and `npx agentom`.
+- Node 18.17 or newer. The package has no dependencies: the viewer ships prebuilt.
 
 ### What you see
 
@@ -44,12 +40,20 @@ Once agentom is on npm, the commands become `npx agentom init` and `npx agentom`
 No hooks needed. agentom reads the transcript Claude Code already keeps in `~/.claude/projects/`:
 
 ```bash
-node cli/bin.mjs sessions              # recent sessions of this project
-node cli/bin.mjs replay                # replay the newest one
-node cli/bin.mjs replay 3f2a91c0 --speed 20   # a session by id prefix, 20x
+npx agentom sessions                  # recent sessions of this project
+npx agentom replay                    # replay the newest one
+npx agentom replay 3f2a91c0 --speed 20   # a session by id prefix, 20x
 ```
 
 The replay starts when the viewer opens, at 8x by default, with long pauses cut short. The result card still shows how long the turn really took. The transcript format is internal to Claude Code and undocumented, so replay reads it defensively and skips what it does not know.
+
+## Share a session
+
+```bash
+npx agentom export 3f2a91c0 -o session.json
+```
+
+This saves a session as a small recording that plays in the browser with no server; the [demo](https://9bfish8.github.io/agentom/) is one (`public/demo-session.json`, a sample session written for the demo). Tool outputs and file contents are left out, but your prompts and Claude's replies stay in, so read the file before you publish it.
 
 ## Demo mode
 
@@ -57,7 +61,15 @@ The replay starts when the viewer opens, at 8x by default, with long pauses cut 
 npm run dev      # http://localhost:5173
 ```
 
-Without the agentom server, the viewer runs on generated data: type a prompt and it plays a made-up discussion like a live stream.
+Without the agentom server, the viewer plays `public/demo-session.json`. Add `?mock` to the URL for the older demo: type a prompt and it plays a made-up discussion like a live stream.
+
+## Build from source
+
+```bash
+git clone https://github.com/9bfish8/agentom && cd agentom
+npm install && npm run build
+node cli/bin.mjs init && node cli/bin.mjs
+```
 
 ## Develop
 
@@ -84,8 +96,8 @@ Anything that can emit these six events can be drawn. Claude Code hook inputs ar
 
 1. Viewer, demo mode
 2. Live view of your Claude Code session through hooks
-3. Tool labels, result cards, recording, and replay of past sessions (this version)
-4. Publish to npm
+3. Tool labels, result cards, recording, and replay of past sessions
+4. npm package and a demo site (this version)
 5. Local debate mode on your own Claude Code
 6. Adapters for other agent SDKs, and a React component (`<AtomView />`)
 

@@ -9,13 +9,14 @@ import { ResultOverlay } from './features/result/ResultOverlay'
 import { Toolbar } from './features/session/Toolbar'
 import { activeTurn, useRunStore } from './stores/runStore'
 import { useViewStore } from './stores/viewStore'
-import { detectLive } from './transport/live'
+import { detectLive, loadRecording } from './transport/live'
 
 export default function App() {
   // 자동 실행하지 않는다. 사용자가 요청을 입력해야 시작한다.
   const resume = useRunStore((s) => s.resume)
   const disconnect = useRunStore((s) => s.disconnect)
   const startLive = useRunStore((s) => s.startLive)
+  const startRecording = useRunStore((s) => s.startRecording)
   const live = useRunStore((s) => s.live)
   const start = useViewStore((s) => s.start)
   // `npx agentom`이 띄운 화면인지 먼저 확인한다. 확인 전에는 아무것도 그리지 않는다.
@@ -32,21 +33,28 @@ export default function App() {
   // 데모는 새로고침해도 대화가 남아 있다. 아직 안 끝난 실행이면 다시 붙는다.
   useEffect(() => {
     let cancelled = false
-    void detectLive().then((mode) => {
+    void (async () => {
+      const mode = await detectLive()
+      // 서버가 없으면(데모 사이트) 함께 배포된 예시 세션을 튼다. ?mock이면 예전 데모(직접 질문)로.
+      const mock = new URLSearchParams(window.location.search).has('mock')
+      const recording = mode || mock ? null : await loadRecording(`${import.meta.env.BASE_URL}demo-session.json`)
       if (cancelled) return
       if (mode) {
         start()
         startLive(mode)
+      } else if (recording) {
+        start()
+        startRecording(recording)
       } else {
         resume()
       }
       setDetecting(false)
-    })
+    })()
     return () => {
       cancelled = true
       disconnect()
     }
-  }, [resume, disconnect, start, startLive])
+  }, [resume, disconnect, start, startLive, startRecording])
 
   if (detecting) return null
   if (!live && !started && !hasHistory) return <Landing />

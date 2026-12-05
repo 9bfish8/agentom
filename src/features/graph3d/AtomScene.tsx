@@ -126,6 +126,7 @@ export function AtomScene() {
         <pointLight position={[6, 8, 6]} intensity={45} color="#bcd8ff" distance={120} />
 
         <ViewportFit />
+        <AutoFrame distance={distance} />
         <Starfield />
 
         {/* 주제와 주제, 질문과 후속 질문을 잇는 결합 */}
@@ -503,6 +504,36 @@ function ViewportFit() {
     }
     cam.updateProjectionMatrix()
   }, [camera, size.width, size.height, panelOpen, panelWidth])
+
+  return null
+}
+
+/**
+ * 분자가 커지면(새 턴이 붙으면) 카메라를 뒤로 물려 전체가 보이게 한다.
+ *
+ * 카메라 위치는 Canvas가 처음 뜰 때 한 번만 정해진다. 라이브에선 원자가 나중에
+ * 생기므로 그대로 두면 새 원자가 화면 밖으로 나간다.
+ * 거리가 늘어날 때만, 그 순간에만 부드럽게 물러난다 — 사람이 직접 확대한 건 건드리지 않는다.
+ */
+function AutoFrame({ distance }: { distance: number }) {
+  const camera = useThree((s) => s.camera)
+  const goal = useRef(0)
+  const seen = useRef(distance)
+
+  useEffect(() => {
+    if (distance > seen.current) goal.current = distance
+    seen.current = distance
+  }, [distance])
+
+  useFrame(() => {
+    if (!goal.current) return
+    const d = camera.position.length()
+    if (d >= goal.current * 0.99) {
+      goal.current = 0
+      return
+    }
+    camera.position.setLength(d + (goal.current - d) * 0.08)
+  })
 
   return null
 }
