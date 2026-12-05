@@ -17,22 +17,8 @@ export function LiveBar() {
 
   if (canAsk) return <AskBar />
 
-  if (sample) {
-    return (
-      <div className="prompt">
-        <div className="prompt__inner">
-          <p className="prompt__mock">
-            <strong>▶ SAMPLE</strong> · {t('bar.sample')} <code>npx agentom-3d init</code>{' '}
-            {t('bar.sampleThen')} <code>npx agentom-3d</code>
-            {t('bar.sampleEnd')} ·{' '}
-            <a href="https://github.com/9bfish8/agentom" target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-          </p>
-        </div>
-      </div>
-    )
-  }
+  // 데모 사이트: 예시 세션을 틀다가, 질문하면 미리 짠 장면으로 보여 준다
+  if (sample) return <AskBar demo />
 
   const status = !connected
     ? t('bar.offline')

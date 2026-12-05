@@ -410,7 +410,7 @@ export interface TurnPlacement {
  * 그래서 배치도 트리 레이아웃이어야 한다.
  *
  *   x = 깊이        이어서 물을수록 오른쪽으로 뻗는다
- *   z = 레인        가지와 다른 주제는 안쪽/바깥쪽으로 갈라진다
+ *   y = 레인        가지와 다른 주제(새 세션)는 아래로 갈라진다
  *
  * 레인은 후위 순회로 정한다. 잎이 차례로 레인을 하나씩 가져가고,
  * 부모는 자식들의 평균에 놓인다 (고전적인 tidy tree의 축소판).
@@ -468,8 +468,9 @@ export function layoutTurns(turns: TurnNode[]): TurnPlacement[] {
     depth: depth.get(turn.id) ?? 0,
     position: {
       x: ((depth.get(turn.id) ?? 0) - centerDepth) * TURN_GAP_X,
-      y: 0,
-      z: ((lane.get(turn.id) ?? 0) - center) * TURN_GAP_Z,
+      // 레인은 위아래로 쌓는다. 앞뒤(z)로 두면 정면에서 볼 때 원자끼리 겹쳐 보인다.
+      y: (center - (lane.get(turn.id) ?? 0)) * TURN_GAP_Z,
+      z: 0,
     },
   }))
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useT } from '../../i18n'
+import { useLang, useT } from '../../i18n'
 import { useRunStore } from '../../stores/runStore'
+import { DEMO_EXAMPLES } from '../../transport/demoAsk'
 
 /**
  * `npx agentom-3d --prompt`: send a prompt to Claude Code from the viewer.
@@ -8,8 +9,13 @@ import { useRunStore } from '../../stores/runStore'
  * The server runs `claude -p` in the folder agentom was started from. The
  * turn then comes back through the hooks like any other, so this bar only
  * sends; the atom does the rest.
+ *
+ * `demo`: the GitHub Pages demo, with no server and no Claude. Prompts play
+ * a scene written in advance, so visitors can see how asking, follow-ups
+ * and new sessions work.
  */
-export function AskBar() {
+export function AskBar({ demo = false }: { demo?: boolean }) {
+  const lang = useLang((s) => s.lang)
   const t = useT()
   const config = useRunStore((s) => s.promptConfig)
   const state = useRunStore((s) => s.promptState)
@@ -26,10 +32,11 @@ export function AskBar() {
   const areaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    areaRef.current?.focus()
-  }, [])
+    // 데모는 방문자가 먼저 화면을 보게 둔다 (모바일에서 키보드가 튀어나오지 않게)
+    if (!demo) areaRef.current?.focus()
+  }, [demo])
 
-  if (!config) return null
+  if (!config && !demo) return null
   const running = state === 'running'
   const canSend = connected && !running && text.trim().length > 0
   const follow = sent && followUp
@@ -60,15 +67,30 @@ export function AskBar() {
     void send()
   }
 
-  const perms = [
-    config.allowEdits || config.allowBash ? null : t('ask.permRead'),
-    config.allowEdits ? t('ask.permEdit') : null,
-    config.allowBash ? t('ask.permBash') : null,
+  const pickExample = (example: string) => {
+    setText(example)
+    areaRef.current?.focus()
+  }
+
+  const perms = demo ? [t('ask.demoPerm')] : [
+    config?.allowEdits || config?.allowBash ? null : t('ask.permRead'),
+    config?.allowEdits ? t('ask.permEdit') : null,
+    config?.allowBash ? t('ask.permBash') : null,
   ].filter(Boolean)
 
   return (
     <form className="prompt" onSubmit={onSubmit}>
       <div className="prompt__inner">
+        {demo && !sent && (
+          <div className="prompt__examples">
+            <span className="prompt__examples-label">{t('ask.demoExamples')}</span>
+            {DEMO_EXAMPLES[lang].map((example) => (
+              <button key={example} type="button" className="prompt__example" onClick={() => pickExample(example)}>
+                {example}
+              </button>
+            ))}
+          </div>
+        )}
         {sent && (
           <div className="prompt__mode" role="group">
             <button type="button" data-active={followUp || undefined} onClick={() => setFollowUp(true)}>
@@ -113,7 +135,17 @@ export function AskBar() {
         </div>
 
         {state === 'error' && error && <p className="prompt__alert">{error}</p>}
-        {sent && state === 'done' && turnCount === 0 && (
+        {demo && (
+          <p className="prompt__mock">
+            <strong>▶ DEMO</strong> · {t('ask.demoNote')} <code>npx agentom-3d init</code> {t('bar.sampleThen')}{' '}
+            <code>npx agentom-3d</code>
+            {t('bar.sampleEnd')} ·{' '}
+            <a href="https://github.com/9bfish8/agentom" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </p>
+        )}
+        {!demo && sent && state === 'done' && turnCount === 0 && (
           <p className="prompt__mock">{t('ask.noHooks')}</p>
         )}
       </div>
