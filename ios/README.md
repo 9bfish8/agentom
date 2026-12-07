@@ -14,8 +14,19 @@ What you see, about 30 cm across, slowly turning:
   Agent amber, failed red. Running calls blink.
 - **Follow-up turns**: separate atoms, linked to the turn they follow by a thin line.
 
+The balls are lit and glossy (with a glow), the rods between them make the
+structure read in 3D, and on a real surface the molecule casts a shadow.
+
 Tap a nucleus or an agent orb for its title, status and tool count.
-**Replay** restarts the session; **Reset placement** lets you place it somewhere else.
+If no surface has been found yet, a tap floats the molecule half a meter in front of you.
+
+**Hand gestures** (Vision hand pose on the back camera; hold the phone in one
+hand and show the other hand to the camera; cyan dots mark the tracked fingertips):
+
+- bunch your fingertips together, then spread them → zoom in (bunch → zoom out)
+- **Palm** button: the molecule floats above your open hand and follows it
+
+**Replay** restarts the session; **Reset** puts it back to zoom 1 so you can place it again.
 
 ## Run it on your iPhone
 
@@ -50,8 +61,9 @@ Security → Developer Mode and restart the phone.
 - `Replay.swift`: plays them back on a timer by each message's `at` (ms) and
   folds events (`agent.started`, `tool.called`, `tool.result`, `agent.finished`, ...)
   into turns, agents and tool calls.
-- `Molecule.swift`: RealityKit entities (unlit materials, hologram look) and animation.
-- `ARMoleculeView.swift`: ARView with horizontal plane detection, coaching overlay, taps.
+- `Molecule.swift`: RealityKit entities (lit, emissive materials) and animation.
+- `HandTracker.swift`: Vision hand pose on ARKit frames → fingertip spread, palm point, distance.
+- `ARMoleculeView.swift`: ARView with horizontal plane detection, coaching overlay, taps, light and shadow, hand gestures.
 - `AgentomApp.swift`: SwiftUI app, hint text, buttons and the info sheet.
 
 The project uses a folder-synchronized group, so new files dropped into

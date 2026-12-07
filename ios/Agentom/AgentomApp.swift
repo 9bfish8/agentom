@@ -19,9 +19,20 @@ struct ContentView: View {
             ARMoleculeView(replay: replay, state: state)
                 .ignoresSafeArea()
 
+            HandDots(points: state.handPoints)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
             VStack {
                 hint
                 Spacer()
+                if !state.handPoints.isEmpty && state.phase == .placed {
+                    Text("✋ zoom \(String(format: "%.1f", state.zoom))×")
+                        .font(.caption.monospacedDigit())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
                 controls
             }
             .padding()
@@ -44,15 +55,18 @@ struct ContentView: View {
 
     private var hintText: String {
         if !replay.hasSession { return "demo-session.json is missing from the app" }
+        if state.palmMode && state.handPoints.isEmpty {
+            return "Hold your open hand in front of the camera"
+        }
         switch state.phase {
-        case .searching: return "Move your iPhone slowly to find a table or the floor"
-        case .readyToPlace: return "Tap a surface to place the molecule"
+        case .searching: return "Point at a table or the floor and move slowly — or just tap to float it in front of you"
+        case .readyToPlace: return "Tap the table or floor on screen to place the molecule"
         case .placed: return replay.turns.last?.title ?? replay.title
         }
     }
 
     private var controls: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 replay.start()
             } label: {
@@ -61,14 +75,38 @@ struct ContentView: View {
             .disabled(state.phase != .placed)
 
             Button {
+                state.palmMode.toggle()
+            } label: {
+                Label("Palm", systemImage: state.palmMode ? "hand.raised.fill" : "hand.raised")
+            }
+            .tint(state.palmMode ? .cyan.opacity(0.6) : .white.opacity(0.2))
+
+            Button {
+                state.palmMode = false
+                state.zoom = 1
                 state.resetToken += 1
             } label: {
-                Label("Reset placement", systemImage: "scope")
+                Label("Reset", systemImage: "scope")
             }
         }
         .buttonStyle(.borderedProminent)
         .tint(.white.opacity(0.2))
         .foregroundStyle(.white)
+    }
+}
+
+/// Small dots on the fingertips the camera sees, so you can tell the hand is tracked.
+struct HandDots: View {
+    let points: [CGPoint]
+
+    var body: some View {
+        Canvas { context, _ in
+            for p in points {
+                let r: CGFloat = 6
+                context.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
+                             with: .color(.cyan.opacity(0.85)))
+            }
+        }
     }
 }
 

@@ -21,6 +21,11 @@ final class ARState: ObservableObject {
     @Published var selection: Selection?
     /// Bumped to ask the AR view to drop the current placement.
     @Published var resetToken = 0
+    /// The molecule follows your open hand instead of staying on the surface.
+    @Published var palmMode = false
+    /// Fingertips and wrist of the hand the camera sees, for the overlay dots.
+    @Published var handPoints: [CGPoint] = []
+    @Published var zoom: Float = 1
 }
 
 struct ARMoleculeView: UIViewRepresentable {
@@ -36,7 +41,7 @@ struct ARMoleculeView: UIViewRepresentable {
 
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.horizontal]
-        config.environmentTexturing = .none
+        config.environmentTexturing = .automatic   // real reflections on the glossy balls
         view.session.delegate = context.coordinator
         view.session.run(config)
 
@@ -54,6 +59,7 @@ struct ARMoleculeView: UIViewRepresentable {
 
     func updateUIView(_ view: ARView, context: Context) {
         context.coordinator.applyReset(token: state.resetToken)
+        context.coordinator.applyPalmMode(state.palmMode)
     }
 
     @MainActor
@@ -63,9 +69,17 @@ struct ARMoleculeView: UIViewRepresentable {
         private weak var view: ARView?
         private var anchor: AnchorEntity?
         private let molecule = Molecule()
+        private let hands = HandTracker()
         private var subscriptions: Set<AnyCancellable> = []
         private var updateSub: Cancellable?
         private var lastReset = 0
+        private var palmMode = false
+
+        // hand gesture state
+        private var smoothedSpread: Float?
+        private var gestureBase: (spread: Float, zoom: Float)?
+        private var lastHandSeen = Date.distantPast
+        private var palmTarget: SIMD3<Float>?
 
         init(replay: Replay, state: ARState) {
             self.replay = replay
@@ -83,7 +97,16 @@ struct ARMoleculeView: UIViewRepresentable {
                 }
                 .store(in: &subscriptions)
             updateSub = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-                self?.molecule.tick(Float(event.deltaTime))
+                self?.frameUpdate(Float(event.deltaTime))
+            }
+        }
+
+        private func frameUpdate(_ dt: Float) {
+            molecule.tick(dt)
+            // glide toward the hand instead of jumping with every detection
+            if palmMode, let target = palmTarget, anchor != nil {
+                let current = molecule.holder.position(relativeTo: nil)
+                molecule.holder.setPosition(current + (target - current) * min(1, dt * 8), relativeTo: nil)
             }
         }
 
@@ -94,12 +117,29 @@ struct ARMoleculeView: UIViewRepresentable {
             anchor = nil
             replay.clear()
             molecule.reset()
+            molecule.holder.position = [0, Molecule.lift, 0]
+            molecule.zoom = 1
+            gestureBase = nil
             state.phase = hasPlane ? .readyToPlace : .searching
+        }
+
+        func applyPalmMode(_ on: Bool) {
+            guard on != palmMode else { return }
+            palmMode = on
+            palmTarget = nil
+            if on {
+                // no need to find a surface first: start right away in front of the camera
+                if anchor == nil { placeInFront() }
+            } else {
+                molecule.holder.position = [0, Molecule.lift, 0]
+            }
         }
 
         private var hasPlane: Bool {
             view?.session.currentFrame?.anchors.contains { $0 is ARPlaneAnchor } ?? false
         }
+
+        // MARK: placing
 
         @objc func tapped(_ gesture: UITapGestureRecognizer) {
             guard let view else { return }
@@ -112,14 +152,95 @@ struct ARMoleculeView: UIViewRepresentable {
             }
             guard anchor == nil else { return }
 
-            guard let result = view.raycast(from: point, allowing: .estimatedPlane, alignment: .horizontal).first else { return }
-            let anchor = AnchorEntity(world: result.worldTransform)
-            anchor.addChild(molecule.root)
+            if let result = view.raycast(from: point, allowing: .estimatedPlane, alignment: .horizontal).first {
+                place(at: result.worldTransform.translation, onSurface: true)
+            } else {
+                // no surface found yet: float it half a meter in front of you
+                placeInFront()
+            }
+        }
+
+        private func placeInFront() {
+            guard let camera = view?.session.currentFrame?.camera.transform else { return }
+            let forward = -SIMD3<Float>(camera.columns.2.x, camera.columns.2.y, camera.columns.2.z)
+            let flat = simd_normalize(SIMD3<Float>(forward.x, 0, forward.z) + SIMD3(0.0001, 0, 0))
+            let p = camera.translation + flat * 0.5 - SIMD3<Float>(0, Molecule.lift, 0)
+            place(at: p, onSurface: false)
+        }
+
+        private func place(at position: SIMD3<Float>, onSurface: Bool) {
+            guard let view else { return }
+            let anchor = AnchorEntity(world: position)
+            anchor.addChild(molecule.holder)
+            addLighting(to: anchor, shadowCatcher: onSurface)
             view.scene.addAnchor(anchor)
             self.anchor = anchor
             state.phase = .placed
             replay.start()
         }
+
+        /// A key light for shading, and on a real surface an invisible floor
+        /// that catches the molecule's shadow so it sits in the room.
+        private func addLighting(to anchor: AnchorEntity, shadowCatcher: Bool) {
+            let light = DirectionalLight()
+            light.light.intensity = 2500
+            light.shadow = DirectionalLightComponent.Shadow(maximumDistance: 1.5, depthBias: 2)
+            anchor.addChild(light)
+            light.look(at: [0, 0, 0], from: [0.25, 1.0, 0.35], relativeTo: anchor)
+
+            if shadowCatcher {
+                let floor = ModelEntity(mesh: .generatePlane(width: 1.2, depth: 1.2),
+                                        materials: [OcclusionMaterial(receivesDynamicLighting: true)])
+                anchor.addChild(floor)
+            }
+        }
+
+        // MARK: hand
+
+        nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+            MainActor.assumeIsolated {
+                guard let view = self.view else { return }
+                self.hands.process(frame, viewSize: view.bounds.size) { [weak self] reading in
+                    self?.handle(reading)
+                }
+            }
+        }
+
+        private func handle(_ reading: HandReading?) {
+            guard let reading else {
+                if !state.handPoints.isEmpty { state.handPoints = [] }
+                // a short dropout keeps the gesture going; a longer one ends it
+                if Date().timeIntervalSince(lastHandSeen) > 0.6 {
+                    gestureBase = nil
+                    smoothedSpread = nil
+                }
+                return
+            }
+            lastHandSeen = Date()
+            state.handPoints = reading.points
+
+            // bunch the fingertips, then spread them → zoom in (and the reverse)
+            let s = smoothedSpread.map { $0 + (reading.spread - $0) * 0.35 } ?? reading.spread
+            smoothedSpread = s
+            if anchor != nil {
+                if let base = gestureBase {
+                    let z = base.zoom * pow(s / base.spread, 1.3)
+                    let clamped = min(4, max(0.3, z))
+                    molecule.zoom = clamped
+                    state.zoom = clamped
+                } else {
+                    gestureBase = (s, molecule.zoom)
+                }
+            }
+
+            // in palm mode, float a little above the hand
+            if palmMode, let view, let ray = view.ray(through: reading.palm) {
+                let lift = SIMD3<Float>(0, 0.06 + 0.03 * molecule.zoom, 0)
+                palmTarget = ray.origin + ray.direction * reading.distance + lift
+            }
+        }
+
+        // MARK: info sheet
 
         private func describe(_ name: String) -> Selection? {
             let parts = name.split(separator: ":").map(String.init)
@@ -144,4 +265,8 @@ struct ARMoleculeView: UIViewRepresentable {
             }
         }
     }
+}
+
+private extension simd_float4x4 {
+    var translation: SIMD3<Float> { [columns.3.x, columns.3.y, columns.3.z] }
 }
