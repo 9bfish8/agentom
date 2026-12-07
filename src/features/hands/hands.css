@@ -1,4 +1,38 @@
-/* 손으로 조작하기 */
+/* 손으로 조작하기: 카메라 화면 앞에 원자를 띄운다 */
+
+.atom3d--ar {
+  background: #000;
+}
+
+/* 카메라 화면. 캔버스(투명) 뒤에 깔린다 */
+.hands__backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hands__backdrop:not(.is-on) {
+  display: none;
+}
+
+.hands__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 거울처럼: 손을 오른쪽으로 움직이면 화면에서도 오른쪽 */
+  transform: scaleX(-1);
+  /* 원자가 잘 보이게 살짝 어둡게 */
+  filter: brightness(0.62) saturate(0.85);
+}
+
+.hands__sketch {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
 .hands__cursor {
   position: absolute;
@@ -21,66 +55,31 @@
   box-shadow: 0 0 18px rgba(255, 179, 71, 0.9);
 }
 
-.hands__panel {
+.hands__chip {
   position: absolute;
   right: 12px;
   top: 12px;
   z-index: 25;
-  width: 200px;
+  max-width: 240px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
   border: 1px solid rgba(90, 140, 220, 0.28);
-  background: rgba(6, 12, 26, 0.78);
+  background: rgba(6, 12, 26, 0.6);
+  backdrop-filter: blur(6px);
   color: #9fb4d6;
   font-size: 10px;
+  line-height: 1.5;
   pointer-events: none;
 }
 
-.hands__preview {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #02040a;
-  /* 거울처럼: 손을 오른쪽으로 움직이면 화면에서도 오른쪽 */
-  transform: scaleX(-1);
-}
-
-.hands__video,
-.hands__sketch {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hands__video {
-  opacity: 0.55;
-}
-
-.hands__note {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  text-align: center;
-  transform: scaleX(-1);
-}
-
-.hands__note.is-error {
-  color: #ff7a8a;
-}
-
-.hands__gesture {
+.hands__chip strong {
   color: #e8ecf5;
   font-size: 12px;
 }
 
-.hands__help {
-  line-height: 1.5;
+.hands__chip .is-error {
+  color: #ff7a8a;
 }

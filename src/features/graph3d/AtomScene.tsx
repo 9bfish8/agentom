@@ -8,7 +8,8 @@ import { useViewStore } from '../../stores/viewStore'
 import type { ToolKind } from '../../entities/toolLabel'
 import { useT } from '../../i18n'
 import { TurnHud } from './TurnHud'
-import { HandButton, HandCamera, HandOverlay } from '../hands/HandControl'
+import { HandBackdrop, HandButton, HandCamera, HandOverlay } from '../hands/HandControl'
+import { useHandStore } from '../hands/handStore'
 import {
   buildAtom,
   icosphere,
@@ -108,22 +109,25 @@ export function AtomScene() {
     atomPositions[id] ?? toThree(base, SCALE)
 
   const distance = Math.max(6, molecule.radius * SCALE * 2.4)
+  // 손으로 조작하는 동안은 카메라 화면이 배경이 되고, 원자가 그 앞에 떠 있다
+  const ar = useHandStore((s) => s.status === 'on')
 
   return (
-    <div className="atom3d">
+    <div className={`atom3d${ar ? ' atom3d--ar' : ''}`}>
+      <HandBackdrop />
       <Canvas
         dpr={[1, 2]}
         camera={{ position: [0, distance * 0.22, distance], fov: 45, near: 0.1, far: 400 }}
         gl={{ antialias: true }}
         onPointerMissed={() => useViewStore.getState().select(null)}
       >
-        <color attach="background" args={['#03050d']} />
+        {!ar && <color attach="background" args={['#03050d']} />}
         <ambientLight intensity={0.45} />
         <pointLight position={[6, 8, 6]} intensity={45} color="#bcd8ff" distance={120} />
 
         <ViewportFit />
         <AutoFrame distance={distance} />
-        <Starfield />
+        {!ar && <Starfield />}
 
         {/* 주제와 주제, 질문과 후속 질문을 잇는 결합 */}
         {molecule.bonds.map((bond) => (

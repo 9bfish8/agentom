@@ -19,8 +19,30 @@ let video: HTMLVideoElement | null = null
 let frame = 0
 let landmarker: { detectForVideo: (v: HTMLVideoElement, t: number) => { landmarks: Landmark[][] }; close: () => void } | null = null
 let generation = 0
+let stage: HTMLElement | null = null
 
-/** 관절 한 프레임을 처리한다. 카메라 루프와 시험용 입력이 같이 쓴다 */
+/** 카메라 영상이 깔리는 칸. 관절 좌표를 이 칸 기준으로 바꿀 때 쓴다 */
+export function setStage(el: HTMLElement | null) {
+  stage = el
+}
+
+/**
+ * 영상은 칸을 꽉 채우게(cover) 잘려서 깔린다. 손이 화면에 보이는 자리와 커서가 맞도록
+ * 관절 좌표(영상 기준 0~1)를 칸 기준 0~1로 옮긴다. 좌우 반전은 손동작 쪽에서 한다.
+ */
+function toStage(hand: Landmark[]): Landmark[] {
+  if (!stage || !video || !video.videoWidth) return hand
+  const W = stage.clientWidth
+  const H = stage.clientHeight
+  const scale = Math.max(W / video.videoWidth, H / video.videoHeight)
+  const dw = video.videoWidth * scale
+  const dh = video.videoHeight * scale
+  const ox = (W - dw) / 2
+  const oy = (H - dh) / 2
+  return hand.map((p) => ({ x: (ox + p.x * dw) / W, y: (oy + p.y * dh) / H, z: p.z }))
+}
+
+/** 관절 한 프레임(칸 기준 좌표)을 처리한다. 카메라 루프와 시험용 입력이 같이 쓴다 */
 export function feedHand(hand: Landmark[] | null, now = performance.now()) {
   const { gesture, cursor, actions } = controller.update(hand, now)
   pushActions(actions)
@@ -40,7 +62,7 @@ export async function startHands() {
   set({ status: 'loading', error: null })
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480, facingMode: 'user' },
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
       audio: false,
     })
     if (my !== generation) return stopStream()
@@ -83,7 +105,8 @@ function loop(my: number) {
     if (video.readyState >= 2 && video.currentTime !== last) {
       last = video.currentTime
       const result = landmarker.detectForVideo(video, performance.now())
-      feedHand(result.landmarks[0] ?? null)
+      const hand = result.landmarks[0]
+      feedHand(hand ? toStage(hand) : null)
     }
     frame = requestAnimationFrame(tick)
   }

@@ -15,7 +15,7 @@ interface HandStore {
   error: string | null
   gesture: Gesture
   cursor: { x: number; y: number } | null
-  /** 미리보기에 그릴 관절 (영상 좌표 그대로) */
+  /** 화면에 그릴 관절 (칸 기준 0~1, 좌우 반전 전) */
   landmarks: Landmark[] | null
   set: (patch: Partial<Omit<HandStore, 'set'>>) => void
 }

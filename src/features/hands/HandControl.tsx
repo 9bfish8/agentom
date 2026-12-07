@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useT } from '../../i18n'
 import { takeActions, useHandStore } from './handStore'
-import { getVideo, startHands, stopHands } from './handTracker'
+import { getVideo, setStage, startHands, stopHands } from './handTracker'
 import './hands.css'
 
 interface Controls {
@@ -105,7 +105,28 @@ const BONES = [
   [13, 17], [0, 17], [17, 18], [18, 19], [19, 20],
 ]
 
-/** 캔버스 위: 커서, 카메라 미리보기, 지금 손동작 */
+/** 캔버스 뒤: 카메라 화면을 거울처럼 꽉 채워 깐다. 원자는 그 위에 떠 있다 */
+export function HandBackdrop() {
+  const status = useHandStore((s) => s.status)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setStage(box.current)
+    return () => setStage(null)
+  }, [])
+
+  useEffect(() => {
+    const video = getVideo()
+    if (status !== 'on' || !video || !box.current) return
+    video.className = 'hands__video'
+    box.current.append(video)
+    return () => video.remove()
+  }, [status])
+
+  return <div className={`hands__backdrop${status === 'on' ? ' is-on' : ''}`} ref={box} />
+}
+
+/** 캔버스 위: 손 관절, 커서, 지금 손동작 */
 export function HandOverlay() {
   const t = useT()
   const status = useHandStore((s) => s.status)
@@ -113,27 +134,28 @@ export function HandOverlay() {
   const gesture = useHandStore((s) => s.gesture)
   const cursor = useHandStore((s) => s.cursor)
   const landmarks = useHandStore((s) => s.landmarks)
-  const box = useRef<HTMLDivElement>(null)
   const sketch = useRef<HTMLCanvasElement>(null)
 
-  // 카메라 영상을 미리보기 칸에 붙인다
-  useEffect(() => {
-    const video = getVideo()
-    if (status !== 'on' || !video || !box.current) return
-    video.className = 'hands__video'
-    box.current.prepend(video)
-    return () => video.remove()
-  }, [status])
-
+  // 관절을 화면 크기 그대로 그린다 (거울 반전)
   useEffect(() => {
     const c = sketch.current
     const ctx = c?.getContext('2d')
     if (!c || !ctx) return
-    ctx.clearRect(0, 0, c.width, c.height)
+    const dpr = window.devicePixelRatio || 1
+    const w = c.clientWidth
+    const h = c.clientHeight
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr)
+      c.height = Math.round(h * dpr)
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, w, h)
     if (!landmarks) return
-    const px = (i: number) => [landmarks[i].x * c.width, landmarks[i].y * c.height] as const
-    ctx.strokeStyle = 'rgba(111, 182, 255, 0.9)'
+    const px = (i: number) => [(1 - landmarks[i].x) * w, landmarks[i].y * h] as const
+    ctx.strokeStyle = 'rgba(111, 182, 255, 0.55)'
     ctx.lineWidth = 2
+    ctx.shadowColor = 'rgba(111, 182, 255, 0.9)'
+    ctx.shadowBlur = 8
     for (const [a, b] of BONES) {
       const [ax, ay] = px(a)
       const [bx, by] = px(b)
@@ -142,11 +164,11 @@ export function HandOverlay() {
       ctx.lineTo(bx, by)
       ctx.stroke()
     }
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
     for (let i = 0; i < landmarks.length; i++) {
       const [x, y] = px(i)
       ctx.beginPath()
-      ctx.arc(x, y, i === 8 || i === 4 ? 3.5 : 2.2, 0, Math.PI * 2)
+      ctx.arc(x, y, i === 8 || i === 4 ? 4 : 2.5, 0, Math.PI * 2)
       ctx.fill()
     }
   }, [landmarks])
@@ -155,22 +177,20 @@ export function HandOverlay() {
 
   return (
     <>
+      <canvas ref={sketch} className="hands__sketch" />
       {cursor && (
         <div
           className={`hands__cursor${gesture === 'pinch' ? ' is-pinch' : ''}`}
           style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%` }}
         />
       )}
-      <div className="hands__panel">
-        <div className="hands__preview" ref={box}>
-          <canvas ref={sketch} width={320} height={240} className="hands__sketch" />
-          {status === 'loading' && <span className="hands__note">{t('hand.loading')}</span>}
-          {status === 'error' && <span className="hands__note is-error">{t(`hand.${error ?? 'failed'}` as 'hand.failed')}</span>}
-        </div>
+      <div className="hands__chip">
+        {status === 'loading' && <strong>{t('hand.loading')}</strong>}
+        {status === 'error' && <strong className="is-error">{t(`hand.${error ?? 'failed'}` as 'hand.failed')}</strong>}
         {status === 'on' && (
           <>
-            <strong className="hands__gesture">{t(`hand.g.${gesture}`)}</strong>
-            <span className="hands__help">{t('hand.help')}</span>
+            <strong>{t(`hand.g.${gesture}`)}</strong>
+            <span>{t('hand.help')}</span>
           </>
         )}
       </div>
