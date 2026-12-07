@@ -88,3 +88,5 @@ desktop.ini
 tmp
 temp
 .env*
+
+xcuserdata
