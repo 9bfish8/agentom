@@ -5,19 +5,25 @@ lets you tap to place the molecule there, and replays the bundled sample
 session (`Agentom/demo-session.json`, a copy of `public/demo-session.json`) so
 the atoms grow in your room. No server connection yet.
 
-What you see, about 30 cm across, slowly turning:
+What you see is the web viewer's atom (`src/features/graph3d/AtomScene.tsx`),
+redrawn natively with RealityKit, about 30 cm across and slowly turning:
 
-- **Nucleus**: one glowing white sphere per turn (one user request).
-- **Agent orbs**: each sub-agent rides its own thin orbit ring around the nucleus.
-- **Tool dots**: each tool call sits on the outer shell, colored by kind:
-  Read cyan, Edit/Write green, Bash purple, Grep/Glob blue, Web pink,
-  Agent amber, failed red. Running calls blink.
-- **Follow-up turns**: separate atoms, linked to the turn they follow by a thin line.
+- **Nucleus**: one bright core per turn with a soft halo, tinted by status
+  (running blue, calling violet, done cyan, failed red). Its label shows the turn title.
+- **Lattice**: two geodesic shells (inner for agents, outer for tool calls), lines and vertex points.
+- **Agents**: orbs snapped to inner-lattice vertices, labeled with name and status.
+- **Tool calls**: smaller orbs on the outer lattice in the same direction as their agent,
+  colored by kind (read cyan, edit green, run violet, search blue, web pink, agent amber,
+  failed red). Running, failed and the five most recent calls keep their label.
+- **Bonds** nucleus→agent and agent→tool, **pulses** (a line with a travelling spark)
+  while agents message each other, and a **turn bond** from each follow-up to its parent turn.
 
-The balls are lit and glossy (with a glow), the rods between them make the
-structure read in 3D, and on a real surface the molecule casts a shadow.
+Labels always turn toward you. The layout is a Swift port of `atom.ts`
+(`AtomLayout.swift`), so positions match the web view.
 
-Tap a nucleus or an agent orb for its title, status and tool count.
+Orbs are lit and glossy with a glow, and on a real surface the molecule casts a shadow.
+
+Tap a nucleus, agent or tool orb for its title, status and tool count.
 If no surface has been found yet, a tap floats the molecule half a meter in front of you.
 
 **Hand gestures** (Vision hand pose on the back camera; hold the phone in one
@@ -61,7 +67,9 @@ Security → Developer Mode and restart the phone.
 - `Replay.swift`: plays them back on a timer by each message's `at` (ms) and
   folds events (`agent.started`, `tool.called`, `tool.result`, `agent.finished`, ...)
   into turns, agents and tool calls.
-- `Molecule.swift`: RealityKit entities (lit, emissive materials) and animation.
+- `AtomLayout.swift`: port of the web's atom model: lattice snapping, tool placement, turn tree layout.
+- `ToolLabel.swift`: tool kinds, short tool labels and the web's colors.
+- `Molecule.swift`: RealityKit entities (lattice meshes, orbs, halos, bonds, pulses, labels) and animation.
 - `HandTracker.swift`: Vision hand pose on ARKit frames → fingertip spread, palm point, distance.
 - `ARMoleculeView.swift`: ARView with horizontal plane detection, coaching overlay, taps, light and shadow, hand gestures.
 - `AgentomApp.swift`: SwiftUI app, hint text, buttons and the info sheet.

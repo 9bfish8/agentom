@@ -71,4 +71,39 @@ struct AgentEvent: Decodable {
     let error: String?
     let summary: String?
     let result: String?
+    let from: String?
+    let to: String?
+    let input: ToolInput?
+}
+
+/// The string arguments of a tool call that name what it works on.
+struct ToolInput: Decodable {
+    let file_path: String?
+    let notebook_path: String?
+    let path: String?
+    let command: String?
+    let pattern: String?
+    let url: String?
+    let query: String?
+    let subagent_type: String?
+    let description: String?
+
+    init(from decoder: Decoder) throws {
+        // input is free-form JSON; read only string fields and ignore the rest
+        let c = try? decoder.container(keyedBy: Keys.self)
+        func str(_ k: Keys) -> String? { (try? c?.decodeIfPresent(String.self, forKey: k)) ?? nil }
+        file_path = str(.file_path)
+        notebook_path = str(.notebook_path)
+        path = str(.path)
+        command = str(.command)
+        pattern = str(.pattern)
+        url = str(.url)
+        query = str(.query)
+        subagent_type = str(.subagent_type)
+        description = str(.description)
+    }
+
+    private enum Keys: String, CodingKey {
+        case file_path, notebook_path, path, command, pattern, url, query, subagent_type, description
+    }
 }

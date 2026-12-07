@@ -102,7 +102,7 @@ struct ARMoleculeView: UIViewRepresentable {
         }
 
         private func frameUpdate(_ dt: Float) {
-            molecule.tick(dt)
+            molecule.tick(dt, camera: view?.cameraTransform.translation)
             // glide toward the hand instead of jumping with every detection
             if palmMode, let target = palmTarget, anchor != nil {
                 let current = molecule.holder.position(relativeTo: nil)
@@ -253,6 +253,12 @@ struct ARMoleculeView: UIViewRepresentable {
                 guard let agent = turn.agents.first(where: { $0.id == parts[2] }) else { return nil }
                 return Selection(title: agent.label, kind: "Agent · \(agent.role)", status: agent.status,
                                  tools: turn.toolCount(for: agent.id), detail: agent.summary)
+            case "tool" where parts.count >= 3:
+                guard let tool = turn.tools.first(where: { $0.id == parts[2] }) else { return nil }
+                let owner = tool.agentId == turn.id ? turn.rootLabel
+                    : turn.agents.first(where: { $0.id == tool.agentId })?.label ?? tool.agentId
+                return Selection(title: tool.label, kind: "Tool call · \(tool.kind.rawValue)", status: tool.status,
+                                 tools: 1, detail: "Called by \(owner)")
             default:
                 return nil
             }

@@ -10,6 +10,12 @@ struct Turn: Identifiable, Equatable {
     var summary: String = ""
     var agents: [Agent] = []          // sub-agents only; the turn's own agent is the nucleus
     var tools: [Tool] = []
+    /// Agent-to-agent messages, keyed by the pair of agent ids.
+    var links: [String: MessageLink] = [:]
+    /// Latest event time in this turn, in seconds (events' `ts`).
+    var clock: Double = 0
+    /// Label of the turn's own agent (the nucleus), e.g. "Claude".
+    var rootLabel: String = "Claude"
 
     var allToolCount: Int { tools.count }
     func toolCount(for agentId: String) -> Int { tools.filter { $0.agentId == agentId }.count }
@@ -27,7 +33,19 @@ struct Tool: Identifiable, Equatable {
     let id: String      // callId
     let agentId: String
     let name: String
+    let label: String   // "Read · Settings.tsx"
+    let kind: ToolKind
+    let startedAt: Double
+    var finishedAt: Double?
     var status: String = "running"   // running | ok | error
+}
+
+struct MessageLink: Identifiable, Equatable {
+    let id: String
+    let from: String
+    let to: String
+    var lastTs: Double
+    var count: Int
 }
 
 /// Replays a recorded session on a timer, by each message's `at` stamp.
@@ -102,10 +120,12 @@ final class Replay: ObservableObject {
     }
 
     private func apply(_ e: AgentEvent, to turn: inout Turn) {
+        if let ts = e.ts { turn.clock = max(turn.clock, ts) }
         switch e.type {
         case "agent.started":
-            guard let id = e.agentId, id != turn.id,
-                  !turn.agents.contains(where: { $0.id == id }) else { return }
+            guard let id = e.agentId else { return }
+            if id == turn.id { turn.rootLabel = e.label ?? turn.rootLabel; return }
+            guard !turn.agents.contains(where: { $0.id == id }) else { return }
             turn.agents.append(Agent(id: id, label: e.label ?? id, role: e.role ?? "worker"))
         case "agent.thinking":
             guard let id = e.agentId, let summary = e.summary else { return }
@@ -123,12 +143,23 @@ final class Replay: ObservableObject {
             }
         case "tool.called":
             guard let callId = e.callId else { return }
-            turn.tools.append(Tool(id: callId, agentId: e.agentId ?? turn.id, name: e.toolName ?? "tool"))
+            let name = e.toolName ?? "tool"
+            turn.tools.append(Tool(id: callId, agentId: e.agentId ?? turn.id, name: name,
+                                   label: describeCall(name, e.input), kind: ToolKind(toolName: name),
+                                   startedAt: e.ts ?? turn.clock))
         case "tool.result":
             guard let callId = e.callId, let t = turn.tools.firstIndex(where: { $0.id == callId }) else { return }
             turn.tools[t].status = (e.error != nil || e.status == "error") ? "error" : "ok"
+            turn.tools[t].finishedAt = e.ts ?? turn.clock
+        case "message.sent":
+            guard let from = e.from, let to = e.to, from != to else { return }
+            let key = [from, to].sorted().joined(separator: "|")
+            var link = turn.links[key] ?? MessageLink(id: key, from: from, to: to, lastTs: 0, count: 0)
+            link.lastTs = e.ts ?? turn.clock
+            link.count += 1
+            turn.links[key] = link
         default:
-            break   // message.sent and others: not drawn in this first version
+            break
         }
     }
 }
