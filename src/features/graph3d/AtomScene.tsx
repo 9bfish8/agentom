@@ -8,6 +8,7 @@ import { useViewStore } from '../../stores/viewStore'
 import type { ToolKind } from '../../entities/toolLabel'
 import { useT } from '../../i18n'
 import { TurnHud } from './TurnHud'
+import { HandButton, HandCamera, HandOverlay } from '../hands/HandControl'
 import {
   buildAtom,
   icosphere,
@@ -153,7 +154,10 @@ export function AtomScene() {
           </AtomGroup>
         ))}
 
+        <HandCamera min={distance * 0.15} max={distance * 3} onToggleSpin={() => setSpin((v) => !v)} />
+
         <OrbitControls
+          makeDefault
           // 원자를 끄는 동안은 카메라가 따라 돌면 안 된다
           enabled={dragging === null}
           enablePan
@@ -173,6 +177,7 @@ export function AtomScene() {
 
       <div className="atom3d__scan" />
       <TurnHud />
+      <HandOverlay />
       <div className="atom3d__legend" aria-label={t('legend.label')}>
         {LEGEND.map((kind) => (
           <span key={kind} style={{ '--accent': kind === 'error' ? COLOR.error : KIND_COLOR[kind] } as React.CSSProperties}>
@@ -185,6 +190,7 @@ export function AtomScene() {
         <button className={spin ? 'is-on' : undefined} onClick={() => setSpin((v) => !v)}>
           {t('hud.spin')} {spin ? 'ON' : 'OFF'}
         </button>
+        <HandButton />
       </div>
     </div>
   )
